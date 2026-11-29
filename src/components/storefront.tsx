@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import Navbar, { NavbarLogo, categoryNames } from "@/components/navbar";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Headphones, House, Menu, Moon, Pause, Play, Search, Shirt, ShoppingBag, Smartphone, Sparkles, Sun, X, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Headphones, House, Pause, Play, Search, Shirt, ShoppingBag, Smartphone, Sparkles, X, LayoutGrid, SlidersHorizontal } from "lucide-react";
 
 const photos = {
   phone: "1511707171634-5f897ff02aa9",
@@ -45,30 +47,29 @@ const slides: { label: string; title: string; accent: string; description: strin
   { label: "THE HOME EDIT", title: "Make home", accent: "feel better.", description: "Find thoughtful inspiration for a more comfortable everyday space.", photo: "home", caption: "Discover home essentials", category: "Home & Lifestyle" },
 ];
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
-const themeEvent = "novamart-theme-change";
-function subscribeTheme(callback: () => void) {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", callback);
-  window.addEventListener(themeEvent, callback);
-  window.addEventListener("storage", callback);
-  return () => { media.removeEventListener("change", callback); window.removeEventListener(themeEvent, callback); window.removeEventListener("storage", callback); };
-}
-function readTheme() { return document.documentElement.dataset.theme ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
-function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light");
-  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
-  function toggle() {
-    const next = readTheme() === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("novamart-theme", next); } catch { /* The theme still works for this visit. */ }
-    window.dispatchEvent(new Event(themeEvent));
-  }
-  return <button className="nm-icon-button nm-theme" aria-label={label} title={label} onClick={toggle} type="button"><Moon className="nm-moon" size={20} aria-hidden="true"/><Sun className="nm-sun" size={20} aria-hidden="true"/></button>;
-}
 function subscribeMotion(callback: () => void) { const media = window.matchMedia("(prefers-reduced-motion: reduce)"); media.addEventListener("change", callback); return () => media.removeEventListener("change", callback); }
 function useReducedMotion() { return useSyncExternalStore(subscribeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => true); }
 
-function Logo() { return <a href="#top" className="nm-logo" aria-label="NovaMart home"><span className="nm-logo-mark"><ShoppingBag size={21} strokeWidth={2.1} aria-hidden="true"/></span><span>NovaMart<span className="nm-logo-dot">.</span></span></a>; }
+// Read URL filters on the client while keeping the homepage prerenderable.
+const filterEvent = "novamart-filters-change";
+function subscribeFilters(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  window.addEventListener(filterEvent, callback);
+  return () => {
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(filterEvent, callback);
+  };
+}
+function readFilters() { return window.location.search; }
+function updateFilters(category: Category | "All", search: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("category");
+  url.searchParams.delete("q");
+  if (category !== "All") url.searchParams.set("category", category);
+  if (search) url.searchParams.set("q", search);
+  window.history.replaceState(null, "", url);
+  window.dispatchEvent(new Event(filterEvent));
+}
 
 function Hero({ onCategory }: { onCategory: (category: Category) => void }) {
   const [index, setIndex] = useState(0);
@@ -89,7 +90,7 @@ function Hero({ onCategory }: { onCategory: (category: Category) => void }) {
       <span className="nm-hero-note">One store. A world of everyday essentials.</span>
     </div>
     <div className="nm-hero-visual">
-      {slides.map((item, i) => <div key={item.photo} className={`nm-slide ${i === index ? "nm-slide-active" : ""}`} aria-hidden={i !== index}><ProductImage name={item.photo} alt={item.caption} wide eager={i === 0}/></div>)}
+      {slides.map((item, i) => <div key={item.photo} className={`nm-slide ${i === index ? "nm-slide-active" : ""}`} aria-hidden={i !== index}><ProductImage name={item.photo} alt={item.caption} wide eager={i === index}/></div>)}
       <div className="nm-hero-shade"/>
       <div className="nm-photo-caption"><span>THE NOVAMART COLLECTION</span><strong>{slide.caption}</strong></div>
       <div className="nm-carousel-controls"><button type="button" aria-label="Previous slide" onClick={() => step(-1)}><ChevronLeft size={19}/></button><span aria-live="off">{String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span><button type="button" aria-label="Next slide" onClick={() => step(1)}><ChevronRight size={19}/></button></div>
@@ -105,30 +106,21 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
 }
 
 export default function Storefront() {
-  const [category, setCategory] = useState<Category | "All">("All");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [menu, setMenu] = useState(false);
-  const [signIn, setSignIn] = useState(false);
+  const filterString = useSyncExternalStore(subscribeFilters, readFilters, () => "");
+  const params = new URLSearchParams(filterString);
+  const category = categoryNames.find((name) => name === params.get("category")) ?? "All";
+  const search = params.get("q") ?? "";
+  const [draft, setDraft] = useState<{ source: string; value: string } | null>(null);
+  const query = draft?.source === filterString ? draft.value : search;
   const [selected, setSelected] = useState<Product | null>(null);
   const [sort, setSort] = useState("featured");
   const filtered = products.filter((item) => (category === "All" || item.category === category) && `${item.name} ${item.category}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : 0);
   function scrollToProducts() { document.getElementById("products")?.scrollIntoView({ block: "start" }); }
-  function chooseCategory(value: Category | "All") { setCategory(value); setQuery(""); setSearch(""); setMenu(false); scrollToProducts(); }
-  function submitSearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSearch(query.trim()); setCategory("All"); setMenu(false); scrollToProducts(); }
-  function clearFilters() { setCategory("All"); setQuery(""); setSearch(""); setSort("featured"); }
+  function chooseCategory(value: Category | "All") { setDraft(null); updateFilters(value, ""); scrollToProducts(); }
+  function submitSearch(value: string) { setDraft(null); updateFilters("All", value.trim()); scrollToProducts(); }
+  function clearFilters() { setDraft(null); updateFilters("All", ""); setSort("featured"); }
   return <div id="top" className="nm-store">
-    <a href="#main-content" className="nm-skip">Skip to main content</a>
-    <div className="nm-topline"><span><ShoppingBag size={13}/> Your everyday shopping destination</span><span className="nm-topline-right">Discover. Explore. Shop smarter.</span></div>
-    <header className="nm-header">
-      <div className="nm-shell nm-header-inner">
-        <Logo/>
-        <form className="nm-search" role="search" onSubmit={submitSearch}><Search size={19} aria-hidden="true"/><input aria-label="Search products" placeholder="Search products or categories" value={query} onChange={(event) => setQuery(event.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={clearFilters}><X size={17}/></button>}<button type="submit" className="nm-search-submit" aria-label="Submit search"><ArrowRight size={18}/></button></form>
-        <div className="nm-header-actions"><ThemeToggle/><button type="button" className="nm-signin" onClick={() => setSignIn(true)}>Sign in</button><a className="nm-button nm-primary nm-start" href="#categories">Get started <ArrowUpRight size={15}/></a><button type="button" className="nm-icon-button nm-menu-button" aria-label={menu ? "Close navigation" : "Open navigation"} aria-expanded={menu} aria-controls="nm-mobile-nav" onClick={() => setMenu((value) => !value)}>{menu ? <X size={23}/> : <Menu size={23}/>}</button></div>
-      </div>
-      <nav className="nm-desktop-nav nm-shell" aria-label="Main navigation"><a href="#top" className="nm-nav-home">Home</a><a href="#categories"><LayoutGrid size={15}/> Categories</a><button type="button" onClick={() => chooseCategory("All")}>Shop all</button>{categories.map((item) => <button key={item.name} type="button" onClick={() => chooseCategory(item.name)}>{item.name}</button>)}<a href="#about" className="nm-nav-about">About NovaMart</a></nav>
-      {menu && <nav id="nm-mobile-nav" className="nm-mobile-nav nm-shell" aria-label="Mobile navigation"><a href="#top" onClick={() => setMenu(false)}>Home</a><a href="#categories" onClick={() => setMenu(false)}>Categories</a><button type="button" onClick={() => chooseCategory("All")}>Shop all</button>{categories.map((item) => <button key={item.name} type="button" onClick={() => chooseCategory(item.name)}>{item.name}</button>)}<button type="button" onClick={() => { setMenu(false); setSignIn(true); }}>Sign in</button><a href="#categories" className="nm-button nm-primary" onClick={() => setMenu(false)}>Get started <ArrowUpRight size={15}/></a></nav>}
-    </header>
+    <Navbar browse={{ query, onQueryChange: (value) => setDraft({ source: filterString, value }), onSearch: submitSearch, onCategory: chooseCategory, onClear: clearFilters }} />
     <main id="main-content" className="nm-shell nm-main">
       <Hero onCategory={chooseCategory}/>
       <div className="nm-value-strip"><div><LayoutGrid size={20}/><span>Explore four categories</span></div><div><ShoppingBag size={20}/><span>Everyday essentials</span></div><div><Sparkles size={20}/><span>Discover something new</span></div><div><Headphones size={20}/><span>Simple product browsing</span></div></div>
@@ -142,8 +134,7 @@ export default function Storefront() {
       </section>
       <section className="nm-promo" id="about"><div><span className="nm-kicker">A BETTER WAY TO DISCOVER</span><h2>Little finds. Big inspiration.</h2><p>From smart gadgets to everyday style, NovaMart brings your favourite categories together in one simple shopping experience.</p><a href="#categories" className="nm-button nm-primary">Find your favourites <ArrowRight size={17}/></a></div><div className="nm-promo-image"><ProductImage name="home" alt="A comfortable, contemporary living room" wide/></div></section>
     </main>
-    <footer className="nm-footer"><div className="nm-shell nm-footer-inner"><div><Logo/><p>Shop smarter. Live better.</p><span className="nm-footer-note">Portfolio storefront in development. Products and prices are illustrative.</span></div><div><h3>Explore</h3><a href="#categories">Categories</a><a href="#products">Products</a><a href="#about">About us</a></div><div><h3>NovaMart</h3><button type="button" onClick={() => setSignIn(true)}>Sign in</button><a href="#top">Back to top</a></div></div><div className="nm-shell nm-footer-bottom"><span>© 2026 NovaMart.</span><span>Designed for a better everyday shopping experience.</span></div></footer>
-    {signIn && <Dialog title="Welcome to NovaMart" onClose={() => setSignIn(false)}><div className="nm-dialog-body"><p>Sign-in for store administrators is coming soon. You can explore our products without an account.</p><button className="nm-button nm-primary" type="button" onClick={() => { setSignIn(false); chooseCategory("All"); }}>Continue browsing <ArrowRight size={17}/></button></div></Dialog>}
+    <footer className="nm-footer"><div className="nm-shell nm-footer-inner"><div><NavbarLogo /><p>Shop smarter. Live better.</p><span className="nm-footer-note">Portfolio storefront in development. Products and prices are illustrative.</span></div><div><h3>Explore</h3><a href="#categories">Categories</a><a href="#products">Products</a><a href="#about">About us</a></div><div><h3>NovaMart</h3><Link href="/login">Sign in</Link><a href="#top">Back to top</a></div></div><div className="nm-shell nm-footer-bottom"><span>© 2026 NovaMart.</span><span>Designed for a better everyday shopping experience.</span></div></footer>
     {selected && <Dialog title={selected.name} onClose={() => setSelected(null)}><div className="nm-dialog-body"><div className="nm-dialog-image"><ProductImage name={selected.photo} alt={selected.name}/></div><span className="nm-product-category">{selected.category}</span><strong className="nm-price">{naira.format(selected.price)}</strong><p>{selected.description}</p><p className="nm-demo-note">This is a demonstration product. Ordering and checkout are not available yet.</p><button className="nm-button nm-primary" type="button" onClick={() => setSelected(null)}>Continue browsing</button></div></Dialog>}
   </div>;
 }
