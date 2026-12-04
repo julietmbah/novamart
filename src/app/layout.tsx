@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Manrope, Inter } from "next/font/google";
 import "./globals.css";
+import ShoppingSync from "@/components/cart/shopping-sync";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -58,6 +59,7 @@ export default function RootLayout({
       </head>
 
       <body className="min-h-full flex flex-col">
+        <ShoppingSync />
         {children}
       </body>
     </html>

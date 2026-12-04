@@ -6,14 +6,14 @@ NovaMart is a mobile-first, full-stack e-commerce portfolio project that combine
 
 ## Project Status
 
-NovaMart is under active development. The latest Phase 3 implementation is on `feature/authentication-backend`; it has not yet been merged into `dev` or `staging`.
+NovaMart is under active development. Phase 4 is on `feature/product-catalogue`. Phase 3 was reported merged into dev and staging; Phase 4 awaits integration testing and pull requests.
 
 | Phase | Description | Status |
 |---|---|---|
 | Phase 1 | Project Foundation | Completed |
 | Phase 2 | Authentication UI | Completed — integrated into staging |
-| Phase 3 | Database and Real Authentication | Implemented — automated checks passed; final browser testing and integration pending |
-| Phase 4 | Product Catalogue and Shopping Cart | Next |
+| Phase 3 | Database and Real Authentication | Completed — reported integrated into dev and staging |
+| Phase 4 | Product Catalogue and Shopping Cart | Implemented; live verification pending |
 | Phase 5 | Checkout and Payment Integration | Planned |
 | Phase 6 | Customer Order Management | Planned |
 | Phase 7 | Administrator Dashboard | Planned |
@@ -49,9 +49,6 @@ NovaMart is under active development. The latest Phase 3 implementation is on `f
 
 ### Upcoming Features
 
-- Dedicated shopping interface and database-backed product catalogue.
-- Product details, categories, inventory, advanced search, sorting and pagination.
-- Persistent shopping cart, quantity management and wishlist.
 - Guest shopping and guest or registered-customer checkout.
 - Delivery addresses and order summaries.
 - Secure Paystack payments, server-side verification and webhooks.
@@ -683,3 +680,41 @@ After the initial release, possible extensions include:
 ---
 
 **NovaMart — Shop Smarter. Live Better.**
+
+
+## Phase 4 — Account shopping integration
+
+This increment preserves the previous catalogue, UI redesign, guest shopping, authentication and price/stock quote endpoint. No additional npm dependencies are required.
+
+### Installation
+
+1. Stop the development server. Extract the replacement ZIP into the project root on `feature/product-catalogue`.
+2. In the **development/staging** Supabase project's SQL Editor, execute the complete `supabase/migrations/20261204000600_create_customer_shopping.sql` file **once**, after the existing product and variant migrations. Alternatively use your established Supabase migration workflow, but do not apply the same migration twice. Do not rerun catalogue seeds.
+3. Run `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `npm run dev`. If dependency installation is required, use `npm ci` with the existing lockfile. The application still uses port 3001.
+4. Run `node tests/shopping-store.mock.mjs` for mocked client-store regression checks.
+
+### Behaviour and security
+
+- Guests retain browser-local items. The old `novamart-cart-v1` data is migrated into `novamart-guest-cart-v2` without reseeding. Existing browser carts cannot be retrospectively attributed to a user; the first verified account that signs in receives the guest cart.
+- Verified accounts persist product IDs, variant IDs and quantities, plus saved product IDs, in `customer_shopping`. No client-supplied price is saved. Database RLS permits reading only the owning account. All writes use an authenticated, ownership-checked RPC with a per-account row lock. Direct client table writes are revoked. Merge tokens protect against repeated imports, including retries after a lost response.
+- Guest quantities are added to existing matching variants, capped by available stock and the existing 99-unit/50-line limits. Unavailable guest selections are skipped; existing account selections are retained, including selections that subsequently become unavailable. The UI reports adjusted merges. Wishlist limit is 100 unique products; wishlist requires sign-in and is product-level rather than variant-level.
+- Account changes update the local store immediately after confirmed writes. Other active devices refresh every 15 seconds and on focus, visibility or reconnect; no realtime publication or WebSocket is required. This is online, eventual synchronization, not an offline queue. Modern browsers use Web Locks for guest-cart operations across tabs; browsers without Web Locks fall back to uncoordinated local storage writes.
+- Sign-out clears the in-memory account snapshot. A signed-in customer's cart is not copied into the guest cart. Auth events notify other tabs. Account mutations carry the expected account ID and the server verifies it independently. Recovery pages do not import guest carts.
+- If the shopping API is unavailable the UI presents a retry state instead of silently treating the user as a guest. After a failed or timed-out write, check the refreshed state before retrying; ordinary add operations are not idempotent across manual retries.
+- `/wishlist` provides add/remove, product details, selection and add-to-cart actions. Guest wishlist actions go to login. The existing sign-in redirect to `/products` is preserved. The mobile navigation and desktop account dropdown expose the wishlist.
+- Stock is not reserved by this feature. Checkout and payment remain Phase 5. Verify mutation origin checks on the actual production host/reverse proxy during deployment.
+
+### Live acceptance checklist (not executed in the packaging environment)
+
+Use two verified test accounts in a development database and two separate browser profiles/devices. Do not use real customers for destructive tests.
+
+1. Add a base product and a specific variant as a guest; reload and confirm persistence. Sign into account A with an existing cart, and confirm matching quantities merge once. Reload twice; no duplication. Check stock-limited and unavailable guest items.
+2. Add, decrement, increment and remove items in account A. Confirm the navbar count and order summary match. Verify current database prices and stock are displayed, and out-of-stock increases fail.
+3. Sign into A in a second browser. Confirm both devices converge within approximately 15 seconds while visible or immediately after focus/refresh. Try concurrent adds, stale quantity changes and removals.
+4. Save and remove favourites from the shop and details page; verify `/wishlist`, reload and second-device synchronization. Try a variant product and an out-of-stock product.
+5. Sign out; the account cart and wishlist must disappear locally. Sign into B and confirm A's cart/wishlist are absent. Return to A and verify its original records are intact. Try this in another tab too.
+6. As account B, attempt a direct SELECT on A's row using the browser Supabase client; expect zero rows. Attempt a direct INSERT/UPDATE/DELETE on `customer_shopping`; expect permission denied. Attempt `mutate_customer_shopping` with `p_user` set to A's ID; expect permission denied. Repeat with anonymous session; no access. Try malformed action/quantity and cross-origin POST requests; expect rejection. Do not use service-role credentials for RLS checks.
+7. Disconnect network during merge and retry after reconnecting. Confirm guest data is retained until confirmed and imported no more than once. Check API-failure UI and logout during synchronization.
+8. Verify light/dark mode, mobile/tablet/desktop navigation, card heights, wishlist heart placement, dropdown keyboard escape/outside-click, empty states, skeletons and no horizontal overflow.
+
+Only after live verification should Phase 4 be committed and merged via GitHub pull requests. The full dependency install, full Next.js build and live SQL migration/RLS checks were not executed in the packaging environment.
