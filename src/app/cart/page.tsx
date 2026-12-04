@@ -1,0 +1,7 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Navbar from "@/components/navbar";
+import CatalogueFooter from "@/components/catalogue/catalogue-footer";
+import CartContent from "@/components/cart/cart-content";
+export const metadata:Metadata={title:"Shopping cart"};
+export default function CartPage(){return <><Suspense fallback={null}><Navbar/></Suspense><main id="main-content" className="nm-shell nmc-shop nmb-page"><CartContent/></main><CatalogueFooter/></>;}

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, ArrowUpRight, LayoutGrid, Menu, Search, ShoppingBag, X, UserRound, LogOut, LoaderCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, LayoutGrid, Menu, Search, ShoppingBag, X, UserRound, LogOut, LoaderCircle, ChevronDown, Heart, ShoppingCart } from "lucide-react";
+import ToastViewport from "@/components/ui/toast";
+import CartLink from "@/components/cart/cart-link";
 import ThemeToggle from "@/components/theme-toggle";
 import { NAV_AUTH_CHANGED, useNavbarAuth } from "@/components/auth/use-navbar-auth";
 import { logoutCustomer } from "@/lib/auth/session-actions";
@@ -37,6 +39,16 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
   const [authError, setAuthError] = useState("");
   const busy = useRef(false);
   const [menu, setMenu] = useState(false);
+  const [accountOpen,setAccountOpen]=useState(false);
+  const accountRef=useRef<HTMLDivElement>(null);
+  const accountButton=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!accountOpen)return;
+    const outside=(event:PointerEvent)=>{if(!accountRef.current?.contains(event.target as Node))setAccountOpen(false);};
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setAccountOpen(false);accountButton.current?.focus();}};
+    document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
+  },[accountOpen]);
   const [localQuery, setLocalQuery] = useState("");
   const query = browse?.query ?? localQuery;
   const home = pathname === "/";
@@ -53,6 +65,7 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
       const result = await logoutCustomer();
       if (!result.ok) { setAuthError(result.message); return; }
       closeMenu();
+      setAccountOpen(false);
       window.dispatchEvent(new Event(NAV_AUTH_CHANGED));
       router.replace("/login");
       router.refresh();
@@ -70,14 +83,14 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
     event.preventDefault();
     closeMenu();
     const value = query.trim();
-    if (browse) browse.onSearch(value);
-    else router.push(value ? `/?q=${encodeURIComponent(value)}#products` : "/#products");
+    if (browse && pathname === "/products") browse.onSearch(value);
+    else router.push(value ? `/products?q=${encodeURIComponent(value)}` : "/products");
   }
 
   function chooseCategory(value: ShopCategory) {
     closeMenu();
-    if (browse) browse.onCategory(value);
-    else router.push(value === "All" ? "/#products" : `/?category=${encodeURIComponent(value)}#products`);
+    if (browse && pathname === "/products") browse.onCategory(value);
+    else router.push(value === "All" ? "/products" : `/products?category=${encodeURIComponent(value)}`);
   }
 
   function clearSearch() {
@@ -103,32 +116,61 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
           </form>
           <div className="nm-header-actions">
             <ThemeToggle />
+            <CartLink />
             {status === "customer" ? <>
-              <Link href="/account" className="nm-signin inline-flex items-center gap-1.5" aria-current={pathname === "/account" ? "page" : undefined}><UserRound size={17} aria-hidden="true" /> My account</Link>
-              <button type="button" onClick={signOut} disabled={signingOut} className="nm-button nm-primary nm-start disabled:opacity-70">{signingOut ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />} {signingOut ? "Signing out" : "Sign out"}</button>
+              <div className="nm-account-menu" ref={accountRef}>
+                <button
+                  ref={accountButton}
+                  type="button"
+                  className="nm-account-trigger"
+                  aria-label="My account"
+                  aria-expanded={accountOpen}
+                  aria-controls={accountOpen ? "nm-account-panel" : undefined}
+                  onClick={() => { setMenu(false); setAccountOpen(v => !v); }}
+                >
+                  <UserRound size={18} aria-hidden="true" />
+                  <span>My account</span>
+                  <ChevronDown size={15} className="nm-account-chevron" aria-hidden="true" />
+                </button>
+                {accountOpen && (
+                  <div id="nm-account-panel" className="nm-account-panel">
+                    <span className="nm-account-label">YOUR ACCOUNT</span>
+                    <Link href="/account" onClick={() => setAccountOpen(false)}><UserRound size={17} aria-hidden="true" /> My account</Link>
+                    <Link href="/wishlist" onClick={() => setAccountOpen(false)}><Heart size={17} aria-hidden="true" /> My wishlist</Link>
+                    <Link href="/cart" onClick={() => setAccountOpen(false)}><ShoppingCart size={17} aria-hidden="true" /> Shopping cart</Link>
+                    <div className="nm-account-divider" aria-hidden="true" />
+                    <button type="button" className="nm-account-logout" disabled={signingOut} onClick={() => void signOut()}>
+                      {signingOut ? <LoaderCircle size={17} className="nmb-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />}
+                      {signingOut ? "Signing out…" : "Sign out"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </> : status === "guest" ? <>
               <Link href="/login" className="nm-signin" aria-current={pathname === "/login" ? "page" : undefined}>Sign in</Link>
               <Link href="/register" className="nm-button nm-primary nm-start" aria-current={pathname === "/register" ? "page" : undefined}>Get Started <ArrowUpRight size={15} /></Link>
             </> : status === "loading" ? <span className="nm-signin" role="status" aria-label="Checking account"><LoaderCircle size={19} className="animate-spin text-primary" aria-hidden="true" /></span> : <Link href="/account" className="nm-signin">Account</Link>}
-            <button type="button" className="nm-icon-button nm-menu-button" aria-label={menu ? "Close navigation" : "Open navigation"} aria-expanded={menu} aria-controls="nm-mobile-nav" onClick={() => setMenu((value) => !value)}>{menu ? <X size={23} /> : <Menu size={23} />}</button>
+            <button type="button" className="nm-icon-button nm-menu-button" aria-label={menu ? "Close navigation" : "Open navigation"} aria-expanded={menu} aria-controls="nm-mobile-nav" onClick={() => { setAccountOpen(false); setMenu(value => !value); }}>{menu ? <X size={23} /> : <Menu size={23} />}</button>
           </div>
         </div>
         {authError && <p role="alert" className="nm-shell py-2 text-sm text-red-600 dark:text-red-400">{authError}</p>}
         <nav className="nm-desktop-nav nm-shell" aria-label="Main navigation">
           <Link href={homeLink} className={home ? "nm-nav-home" : undefined} aria-current={home ? "page" : undefined}>Home</Link>
-          <Link href={sectionLink("categories")}><LayoutGrid size={15} /> Categories</Link>
+          <Link href="/products#catalogue-categories"><LayoutGrid size={15} /> Categories</Link>
           <button type="button" onClick={() => chooseCategory("All")}>Shop all</button>
           {categoryNames.map((name) => <button key={name} type="button" onClick={() => chooseCategory(name)}>{name}</button>)}
           <Link href={sectionLink("about")} className="nm-nav-about">About NovaMart</Link>
         </nav>
         {menu && <nav id="nm-mobile-nav" className="nm-mobile-nav nm-shell" aria-label="Mobile navigation">
           <Link href={homeLink} onClick={closeMenu}>Home</Link>
-          <Link href={sectionLink("categories")} onClick={closeMenu}>Categories</Link>
+          <Link href="/products#catalogue-categories" onClick={closeMenu}>Categories</Link>
           <button type="button" onClick={() => chooseCategory("All")}>Shop all</button>
           {categoryNames.map((name) => <button key={name} type="button" onClick={() => chooseCategory(name)}>{name}</button>)}
           <Link href={sectionLink("about")} onClick={closeMenu}>About NovaMart</Link>
           {status === "customer" ? <>
             <Link href="/account" onClick={closeMenu}>My account</Link>
+            <Link href="/wishlist" onClick={closeMenu}>My wishlist</Link>
+            <Link href="/cart" onClick={closeMenu}>Shopping cart</Link>
             <button type="button" onClick={signOut} disabled={signingOut} className="nm-button nm-primary disabled:opacity-70">{signingOut ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />} {signingOut ? "Signing out" : "Sign out"}</button>
           </> : status === "guest" ? <>
             <Link href="/login" onClick={closeMenu}>Sign in</Link>
@@ -136,6 +178,7 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
           </> : status === "loading" ? <span role="status">Checking account</span> : <Link href="/account" onClick={closeMenu}>Account</Link>}
         </nav>}
       </header>
+      <ToastViewport />
     </>
   );
 }
