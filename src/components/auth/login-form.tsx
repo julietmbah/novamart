@@ -50,7 +50,8 @@ export default function LoginForm() {
       const result = await loginCustomer(parsed.data);
       if (result.ok) {
         setPassword("");
-        router.replace("/account");
+        window.dispatchEvent(new Event("novamart-auth-changed"));
+        router.replace("/products");
         router.refresh();
         return;
       }

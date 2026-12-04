@@ -48,7 +48,7 @@ async function AccountContent() {
       </nav>
       <div className="nma-page-heading">
         <div><h1>My account</h1><p>Manage your NovaMart profile and account preferences.</p></div>
-        <Link href="/#products" className="nma-outline nma-shop-top"><ShoppingBag size={18} aria-hidden="true" /> Continue shopping <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link href="/products" className="nma-outline nma-shop-top"><ShoppingBag size={18} aria-hidden="true" /> Continue shopping <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </div>
       <div className="nma-layout">
         <aside className="nma-sidebar nma-card">
@@ -62,7 +62,7 @@ async function AccountContent() {
             <a href="#personal-information"><UserRound size={19} aria-hidden="true" /> Personal information</a>
             <a href="#account-security"><ShieldCheck size={19} aria-hidden="true" /> Account security</a>
           </nav>
-          <div className="nma-side-bottom"><Link href="/#products"><ShoppingBag size={19} aria-hidden="true" /> Browse products <ArrowUpRight size={15} aria-hidden="true" /></Link><SignOutButton /></div>
+          <div className="nma-side-bottom"><Link href="/products"><ShoppingBag size={19} aria-hidden="true" /> Browse products <ArrowUpRight size={15} aria-hidden="true" /></Link><SignOutButton /></div>
         </aside>
         <div className="nma-content">
           <section id="overview" className="nma-hero" aria-labelledby="nma-welcome">
@@ -89,7 +89,7 @@ async function AccountContent() {
               <section className="nma-card nma-panel nma-shopping">
                 <span className="nma-icon"><ShoppingBag size={23} aria-hidden="true" /></span>
                 <h2>Find your next favourite</h2><p>Explore electronics, fashion, beauty and home essentials.</p>
-                <Link href="/#products" className="nma-primary nma-full">Explore the store <ArrowRight size={17} aria-hidden="true" /></Link>
+                <Link href="/products" className="nma-primary nma-full">Explore the store <ArrowRight size={17} aria-hidden="true" /></Link>
               </section>
             </div>
           </div>

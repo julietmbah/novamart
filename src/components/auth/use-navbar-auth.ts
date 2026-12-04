@@ -25,13 +25,16 @@ export function useNavbarAuth(pathname: string) {
     }
     const refresh = () => { void check(); };
     const visible = () => { if (document.visibilityState === "visible") refresh(); };
+    const storage = (event: StorageEvent) => { if (event.key === "novamart-auth-revision") refresh(); };
     refresh();
+    window.addEventListener("storage", storage);
     window.addEventListener("focus", refresh);
     window.addEventListener(NAV_AUTH_CHANGED, refresh);
     document.addEventListener("visibilitychange", visible);
     return () => {
       disposed = true;
       controller?.abort();
+      window.removeEventListener("storage", storage);
       window.removeEventListener("focus", refresh);
       window.removeEventListener(NAV_AUTH_CHANGED, refresh);
       document.removeEventListener("visibilitychange", visible);
