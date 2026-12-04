@@ -55,7 +55,7 @@ export default function AuthProductImage({
       }
       className="object-cover"
       unoptimized
-      loading="lazy"
+      loading={wide ? "eager" : "lazy"}
       onError={() => setFailed(true)}
     />
   );
