@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import "./auth-form.css";
+
 
 type PasswordInputProps = {
   id: string;

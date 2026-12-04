@@ -1,5 +1,0 @@
-.nm-auth-error { color: #b91c1c; }
-:root[data-theme="dark"] .nm-auth-error { color: #fca5a5; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .nm-auth-error { color: #fca5a5; }
-}
