@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, ArrowUpRight, LayoutGrid, Menu, Search, ShoppingBag, X, UserRound, LogOut, LoaderCircle, ChevronDown, Heart, ShoppingCart } from "lucide-react";
+import { ArrowRight, ArrowUpRight, LayoutGrid, Menu, Search, ShoppingBag, X, UserRound, LogOut, LoaderCircle, ChevronDown, Heart, ShoppingCart, Package, CreditCard } from "lucide-react";
 import ToastViewport from "@/components/ui/toast";
 import CartLink from "@/components/cart/cart-link";
 import ThemeToggle from "@/components/theme-toggle";
@@ -136,6 +136,8 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
                   <div id="nm-account-panel" className="nm-account-panel">
                     <span className="nm-account-label">YOUR ACCOUNT</span>
                     <Link href="/account" onClick={() => setAccountOpen(false)}><UserRound size={17} aria-hidden="true" /> My account</Link>
+                    <Link href="/account/orders" onClick={() => setAccountOpen(false)}><Package size={17} aria-hidden="true" /> My orders</Link>
+                    <Link href="/account/payments" onClick={() => setAccountOpen(false)}><CreditCard size={17} aria-hidden="true" /> Payment history</Link>
                     <Link href="/wishlist" onClick={() => setAccountOpen(false)}><Heart size={17} aria-hidden="true" /> My wishlist</Link>
                     <Link href="/cart" onClick={() => setAccountOpen(false)}><ShoppingCart size={17} aria-hidden="true" /> Shopping cart</Link>
                     <div className="nm-account-divider" aria-hidden="true" />
@@ -169,6 +171,8 @@ export default function Navbar({ browse }: { browse?: BrowseControls }) {
           <Link href={sectionLink("about")} onClick={closeMenu}>About NovaMart</Link>
           {status === "customer" ? <>
             <Link href="/account" onClick={closeMenu}>My account</Link>
+            <Link href="/account/orders" onClick={closeMenu}>My orders</Link>
+            <Link href="/account/payments" onClick={closeMenu}>Payment history</Link>
             <Link href="/wishlist" onClick={closeMenu}>My wishlist</Link>
             <Link href="/cart" onClick={closeMenu}>Shopping cart</Link>
             <button type="button" onClick={signOut} disabled={signingOut} className="nm-button nm-primary disabled:opacity-70">{signingOut ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />} {signingOut ? "Signing out" : "Sign out"}</button>

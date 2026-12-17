@@ -37,7 +37,7 @@ export default function ResetPasswordForm() {
             {result.message}
           </p>
         )}
-        <div style={{ paddingTop: "8px" }}>
+        <div className="nm-auth-action-gap">
           <button type="submit" className="nm-button nm-primary w-full disabled:opacity-70" disabled={pending}>
             {pending ? (
               <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Updating password</>

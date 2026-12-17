@@ -30,11 +30,7 @@ function readGuest():Guest|null{
   const guest={id:crypto.randomUUID(),items};localStorage.setItem(KEY,JSON.stringify(guest));return guest;
 }
 function writeGuest(items:CartItem[]){if(!cartSchema.safeParse(items).success)throw new Error("Cart limit reached.");localStorage.setItem(KEY,JSON.stringify({id:crypto.randomUUID(),items}));localStorage.removeItem(LEGACY);publish({status:"guest",userId:null,raw:JSON.stringify(items),wishlist:[]});}
-async function withGuestLock<T>(fn: () => Promise<T>): Promise<T> {
-  return navigator.locks
-    ? await navigator.locks.request("novamart-guest-cart", fn)
-    : await fn();
-}
+async function withGuestLock<T>(fn:()=>Promise<T>):Promise<T>{return navigator.locks?await navigator.locks.request("novamart-guest-cart",fn):await fn();}
 async function request(userId?:string,action?:ShoppingAction):Promise<ShoppingResponse>{
   const res=await fetch("/api/shopping",{cache:"no-store",credentials:"same-origin",...(action?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({userId,action})}:{}),signal:AbortSignal.timeout(12000)});
   const body=await res.json();if(!res.ok)throw new Error(typeof body.message==="string"?body.message:"Shopping account unavailable.");return shoppingResponseSchema.parse(body);
@@ -81,12 +77,23 @@ export async function quoteCart(items:CartItem[],signal?:AbortSignal):Promise<Ca
   if(!res.ok)throw new Error("Unable to check availability. Please try again.");
   const data=await res.json() as {lines:CartQuote[]};if(!Array.isArray(data.lines)||data.lines.length!==items.length)throw new Error("Unable to verify your cart.");return data.lines;
 }
-async function mutate(action:ShoppingAction){
+async function mutate(action:ShoppingAction, expected?:{userId:string;price:number}){
+  if(expected&&(state.status!=="customer"||state.userId!==expected.userId))throw new Error("Your session changed. Please try again.");
   const epoch=generation;const previous=state.userId;const previousStatus=state.status;
   return enqueue(async()=>{
     guard(epoch);await sync(epoch);guard(epoch);
+    if(expected&&(state.status!=="customer"||state.userId!==expected.userId))throw new Error("Your session changed. Please try again.");
     if((previousStatus==="customer"||previousStatus==="guest")&&previous!==state.userId)throw new Error("Your session changed. Please try again.");
-    if(state.status==="customer"&&state.userId){const account=state.userId;try{const response=await request(account,action);guard(epoch);if(response.userId!==account)throw new Error("Your session changed.");apply(response);}catch(error){try{await sync(epoch);}catch{}throw error;}return;}
+    if(state.status==="customer"&&state.userId){const account=state.userId;try{
+      // Cart additions are not reservations; check the cumulative requested quantity before saving.
+      if(action.kind==="add"||action.kind==="quantity"){
+        const existing=parseCart(state.raw).find(row=>cartKey(row)===cartKey(action.item));
+        const quantity=action.kind==="add"?(existing?.quantity??0)+action.item.quantity:action.quantity;
+        if(quantity>MAX_CART_QUANTITY)throw new Error("The maximum quantity per item is 99.");
+        if(quantity>(existing?.quantity??0)){const [line]=await quoteCart([{...action.item,quantity}],AbortSignal.timeout(12000));if(!line?.available)throw new Error(line?.message??"This item is unavailable.");if(expected&&line.price!==expected.price)throw new Error("The price has changed. Review your cart.");}
+        guard(epoch);
+      }
+      const response=await request(account,action);guard(epoch);if(response.userId!==account)throw new Error("Your session changed.");apply(response);}catch(error){try{await sync(epoch);}catch{}throw error;}return;}
     if(state.status!=="guest")throw new Error("Shopping account unavailable. Please retry.");
     if(action.kind==="wishlist")throw new Error("Sign in to save your favourites.");
     if(action.kind==="merge")throw new Error("Sign in to merge your cart.");
@@ -104,6 +111,30 @@ async function mutate(action:ShoppingAction){
   });
 }
 export function addCartItem(item:CartItem){return mutate({kind:"add",item});}
+export function addOrderItemForAccount(userId:string,item:CartItem,price:number){return mutate({kind:"add",item},{userId,price});}
 export function removeCartItem(item:CartItem){return mutate({kind:"remove",item});}
 export function changeCartQuantity(item:CartItem,quantity:number){return mutate({kind:"quantity",item,quantity});}
 export function changeWishlist(productId:string,saved:boolean){return mutate({kind:"wishlist",productId,saved});}
+
+// Capture an opaque guest cart version only when it matches the order items exactly.
+export async function captureGuestCheckoutCart(items:CartItem[]):Promise<string|null>{
+  return withGuestLock(async()=>{
+    const guest=readGuest();if(!guest||guest.items.length!==items.length)return null;
+    const quantities=new Map(guest.items.map(i=>[cartKey(i),i.quantity]));
+    return items.every(i=>quantities.get(cartKey(i))===i.quantity)?guest.id:null;
+  });
+}
+// Only called after the server confirms order finalization for a guest.
+// Idempotent across repeated callbacks; preserve any newer browser cart.
+export async function clearPaidGuestCart(id:string):Promise<void>{
+  if(!id||!navigator.locks)return; // Without a cross-tab lock preserve the cart.
+  const epoch=generation;
+  await enqueue(async()=>{
+    guard(epoch);
+    await withGuestLock(async()=>{
+      const identity=await request();guard(epoch);
+      if(identity.userId||readGuest()?.id!==id)return;
+      writeGuest([]);
+    });
+  });
+}

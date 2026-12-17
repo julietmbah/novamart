@@ -72,7 +72,7 @@ export default function RegisterForm() {
 
   return (
     <form method="post" onSubmit={submit} noValidate className="w-full" aria-busy={pending}>
-      <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0 nm-auth-register-fields">
         {([{ id: "fullName", label: "Full name", type: "text", autoComplete: "name", placeholder: "Enter your full name" }, { id: "email", label: "Email address", type: "email", autoComplete: "email", placeholder: "you@example.com" }] as const).map((field) => (
           <div key={field.id} className="space-y-1.5">
             <label htmlFor={field.id} className="block text-sm font-semibold text-foreground">{field.label}</label>
@@ -87,13 +87,13 @@ export default function RegisterForm() {
             <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{result.message}
           </div>
         )}
-        <div style={{ paddingTop: "8px" }}>
+        <div className="nm-auth-action-gap">
           <button type="submit" disabled={pending} className="nm-button nm-primary w-full disabled:cursor-not-allowed disabled:opacity-70">
             {pending ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Creating account</> : <>Create account <ArrowRight size={17} aria-hidden="true" /></>}
           </button>
         </div>
       </fieldset>
-      <p className="text-center text-sm text-muted" style={{ marginTop: "24px" }}>Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
+      <p className="text-center text-sm text-muted nm-auth-register-footer">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
     </form>
   );
 }
