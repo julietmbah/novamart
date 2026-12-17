@@ -30,9 +30,9 @@ export default function ForgotPasswordForm() {
       <label htmlFor="recovery-email" className="mb-2 block text-sm font-semibold text-foreground">Email address</label>
       <input ref={input} id="recovery-email" name="email" type="email" autoComplete="email" required maxLength={254} disabled={pending} value={email} onChange={e => { setEmail(e.target.value); setError(""); setResult(null); }} placeholder="you@example.com" aria-invalid={Boolean(error)} aria-describedby={error ? "recovery-email-error" : undefined} className={`min-h-12 w-full rounded-xl border bg-background px-3 py-3 text-base text-foreground placeholder:text-muted sm:text-sm ${error ? "border-red-500" : "border-border"}`} />
       {error && <p id="recovery-email-error" className="nm-auth-error mt-2 text-xs font-medium">{error}</p>}
-      <div style={{ paddingTop: "24px" }}><button type="submit" disabled={pending} className="nm-button nm-primary w-full disabled:opacity-70">{pending ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Sending reset link</> : <>Send reset link <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
+      <div className="nm-auth-secondary-gap"><button type="submit" disabled={pending} className="nm-button nm-primary w-full disabled:opacity-70">{pending ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Sending reset link</> : <>Send reset link <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
       {result && <p role={result.ok ? "status" : "alert"} className={`mt-4 rounded-xl border border-border p-3 text-sm leading-relaxed ${result.ok ? "bg-seafoam text-foreground" : "nm-auth-error bg-background"}`}>{result.message}</p>}
-      <div style={{ paddingTop: "24px" }}><Link href="/login" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft size={17} aria-hidden="true" /> Back to sign in</Link></div>
+      <div className="nm-auth-secondary-gap"><Link href="/login" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft size={17} aria-hidden="true" /> Back to sign in</Link></div>
     </form>
   );
 }

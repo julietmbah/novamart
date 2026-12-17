@@ -1,15 +1,22 @@
 "use client";
 
 import AddToCart from "@/components/cart/add-to-cart";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { money, type Product } from "@/lib/catalogue/types";
+
+import { useAvailableProducts } from "@/lib/catalogue/use-availability";
+import { stockClass,stockLabel } from "@/lib/catalogue/availability";
 
 const labels: Record<string, string> = { colour: "Colour", size: "Size" };
 const sizes: Record<string, string> = { INT: "International", EU: "EU", UK: "UK", US: "US", BAG: "Bag" };
 const rank = (key: string) => key === "colour" ? 0 : key === "size" ? 1 : 2;
 
-export default function VariantSelector({ product }: { product: Product }) {
+export default function VariantSelector({ product: initialProduct }: { product: Product }) {
+  const initial=useMemo(()=>[initialProduct],[initialProduct]);
+  const {products,known}=useAvailableProducts(initial);
+  const product=products[0];
   const colourId = useId();
   const variants = product.variants;
   const keys = [...new Set(variants.flatMap(v => Object.keys(v.options)))].sort((a,b) => rank(a)-rank(b) || a.localeCompare(b));
@@ -50,10 +57,10 @@ export default function VariantSelector({ product }: { product: Product }) {
     {product.has_variants && colours.length>0 && <div className="nmv-colour-field">
       <label htmlFor={colourId}>Colour</label>
       <div className="nmv-select-wrap">
-        {colourHex && <span className="nmv-select-swatch nmv-swatch" style={{backgroundColor:colourHex}} aria-hidden="true"/>}
+        {colourHex && <span className="nmv-select-swatch nmv-swatch" style={{"--nmv-swatch-color":colourHex} as CSSProperties} aria-hidden="true"/>}
         <select id={colourId} className={`nmv-select${colourHex ? " has-swatch" : ""}`} value={selected.colour ?? ""} onChange={e=>choose("colour",e.target.value)} aria-describedby={colours.length>1 ? `${colourId}-note` : undefined}>
           <option value="">Select a colour</option>
-          {colours.map(colour=><option key={colour} value={colour}>{colour}{variants.some(v=>v.options.colour===colour && v.stock_quantity>0) ? "" : " — Sold out"}</option>)}
+          {colours.map(colour=><option key={colour} value={colour}>{colour}{!known || variants.some(v=>v.options.colour===colour && v.stock_quantity>0) ? "" : " — Sold out"}</option>)}
         </select>
         <ChevronDown className="nmv-select-chevron" size={18} aria-hidden="true"/>
       </div>
@@ -65,12 +72,12 @@ export default function VariantSelector({ product }: { product: Product }) {
       return <fieldset key={key} className="nmv-options"><legend>{labels[key] ?? key}{key === "size" && system && system !== "BAG" ? ` (${sizes[system] ?? system})` : ""}: <span>{selected[key] ?? "Select an option"}</span></legend><div className="nmv-choices">{values.map(value=>{
         const rows = variants.filter(v=>v.options[key]===value && (!selected.colour || v.options.colour===selected.colour));
         const available = rows.some(v=>v.stock_quantity>0);
-        return <button key={value} type="button" aria-pressed={selected[key]===value} className="nmv-choice" data-soldout={!available} disabled={!rows.length} onClick={()=>choose(key,value)}>{value}{selected[key]===value && <Check size={14} aria-hidden="true"/>}{!rows.length ? <small>Unavailable</small> : !available && <small>Sold out</small>}</button>;
+        return <button key={value} type="button" aria-pressed={selected[key]===value} className="nmv-choice" data-soldout={known&&!available} disabled={!rows.length} onClick={()=>choose(key,value)}>{value}{selected[key]===value && <Check size={14} aria-hidden="true"/>}{!rows.length ? <small>Unavailable</small> : known&&!available && <small>Sold out</small>}</button>;
       })}</div></fieldset>;
     })}
-    <p className={`nmc-stock ${stock===0?"nmc-stock-out":stock<=5&&(variant||!product.has_variants)?"nmc-stock-low":""}`} role="status"><span/>{stock===0 ? "Out of stock" : product.has_variants && !variant ? "Select your options to confirm availability" : stock<=5 ? `Only ${stock} left` : "In stock"}</p>
+    <p className={stockClass(stock,known)} role="status"><span/>{!known ? stockLabel(stock,false) : stock===0 ? stockLabel(stock) : product.has_variants && !variant ? "Select your options to confirm availability" : stockLabel(stock)}</p>
     {product.has_variants && !variants.length && <p className="nmc-muted">No product options are currently available.</p>}
     {variant && <div className="nmv-selected"><Check size={17}/><div><strong>Selected configuration</strong><p>{keys.map(k=>`${labels[k]??k}: ${variant.options[k]}`).join(" · ")}</p></div></div>}
-    <AddToCart key={variant?.id ?? "unselected"} productId={product.id} variantId={variant?.id ?? null} stock={stock} ready={!product.has_variants || Boolean(variant)}/>
+    <AddToCart key={variant?.id ?? "unselected"} productId={product.id} variantId={variant?.id ?? null} stock={stock} stockKnown={known} ready={!product.has_variants || Boolean(variant)}/>
   </div>;
 }

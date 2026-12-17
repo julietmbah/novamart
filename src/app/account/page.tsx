@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import {
-  ArrowRight, ArrowUpRight, ChevronRight, CircleCheck, LayoutDashboard,
-  LoaderCircle, Mail, ShieldCheck, ShoppingBag, KeyRound, UserRound,
+  ArrowRight, ArrowUpRight, ChevronRight, CircleCheck, CreditCard, LayoutDashboard,
+  LoaderCircle, Mail, MapPin, ShieldCheck, ShoppingBag, Package, KeyRound, UserRound,
 } from "lucide-react";
 import Navbar from "@/components/navbar";
+import AddressManager from "@/components/checkout/address-manager";
 import ProfileForm from "@/components/auth/profile-form";
 import SignOutButton from "@/components/auth/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +60,10 @@ async function AccountContent() {
           <div className="nma-side-label">ACCOUNT</div>
           <nav className="nma-side-nav" aria-label="Account sections">
             <a href="#overview"><LayoutDashboard size={19} aria-hidden="true" /> Overview</a>
+            <Link href="/account/orders"><Package size={19} aria-hidden="true" /> My orders</Link>
+            <Link href="/account/payments"><CreditCard size={19} aria-hidden="true" /> Payment history</Link>
             <a href="#personal-information"><UserRound size={19} aria-hidden="true" /> Personal information</a>
+            <a href="#delivery-addresses"><MapPin size={19} aria-hidden="true" /> Delivery addresses</a>
             <a href="#account-security"><ShieldCheck size={19} aria-hidden="true" /> Account security</a>
           </nav>
           <div className="nma-side-bottom"><Link href="/products"><ShoppingBag size={19} aria-hidden="true" /> Browse products <ArrowUpRight size={15} aria-hidden="true" /></Link><SignOutButton /></div>
@@ -70,6 +74,7 @@ async function AccountContent() {
               <span className="nma-eyebrow">YOUR PERSONAL SHOPPING SPACE</span>
               <h2 id="nma-welcome">Welcome back, {firstName}.</h2>
               <p>Make NovaMart yours. Manage your personal information, keep your account secure and discover something new.</p>
+              <Link href="/account/orders" className="nma-outline nma-orders-link"><Package size={17} aria-hidden="true" /> My orders <ArrowRight size={16} aria-hidden="true" /></Link>
               <span className="nma-verified-hero"><CircleCheck size={16} aria-hidden="true" /> Email verified</span>
             </div>
             <div className="nma-hero-art" aria-hidden="true"><div className="nma-art-ring"><ShoppingBag size={56} strokeWidth={1.35} /><span><ShieldCheck size={23} strokeWidth={1.8} /></span></div></div>
@@ -93,6 +98,7 @@ async function AccountContent() {
               </section>
             </div>
           </div>
+          <AddressManager userId={user.id} />
         </div>
       </div>
       <footer className="nma-footer"><span>NovaMart — Shop smarter. Live better.</span><span><ShieldCheck size={15} aria-hidden="true" /> Your account details are protected.</span></footer>

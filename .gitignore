@@ -40,3 +40,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local development files
+*.backup
+*.zip
+*.log
+.env*
+ngrok-webhook-policy.yml
+
+# Temporary phase installation guides
+PHASE-*-INSTALL.md

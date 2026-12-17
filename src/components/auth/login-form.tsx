@@ -72,7 +72,7 @@ export default function LoginForm() {
         <PasswordInput id="password" label="Password" value={password} onChange={v => { setPassword(v); setMessage(""); setErrors(e => ({ ...e, password: undefined })); }} error={errors.password} autoComplete="current-password" />
         <div className="flex justify-end"><Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline">Forgot password?</Link></div>
         {message && <p role="alert" className="nm-auth-error rounded-xl border border-border bg-background p-3 text-sm">{message}</p>}
-        <div style={{ paddingTop: "8px" }}><button type="submit" disabled={pending} className="nm-button nm-primary w-full disabled:opacity-70">{pending ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Signing in</> : <>Sign in <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
+        <div className="nm-auth-action-gap"><button type="submit" disabled={pending} className="nm-button nm-primary w-full disabled:opacity-70">{pending ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Signing in</> : <>Sign in <ArrowRight size={17} aria-hidden="true" /></>}</button></div>
       </fieldset>
       <p className="mt-4 text-center text-sm text-muted">Not verified yet? <Link href="/resend-verification" className="font-semibold text-primary hover:underline">Resend verification email</Link></p>
       <p className="mt-6 text-center text-sm text-muted">New to NovaMart? <Link href="/register" className="font-semibold text-primary hover:underline">Create an account</Link></p>
