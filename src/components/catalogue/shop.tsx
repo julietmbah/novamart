@@ -9,9 +9,12 @@ import CatalogueImage from "./catalogue-image";
 import CatalogueFooter from "./catalogue-footer";
 import { money, type Catalogue, type Product } from "@/lib/catalogue/types";
 
+import { useAvailableProducts } from "@/lib/catalogue/use-availability";
+import { stockClass,stockLabel } from "@/lib/catalogue/availability";
+
 const PAGE_SIZE = 10;
 type Sort = "featured" | "newest" | "price-low" | "price-high" | "name";
-function ProductCard({ product, category }: { product: Product; category: string }) {
+function ProductCard({ product, category, known }: { product: Product; category: string; known:boolean }) {
   const image = product.images[0];
   const discount = product.compare_at_price && product.compare_at_price > product.price ? Math.round((1-product.price/product.compare_at_price)*100) : 0;
   return <article className="nmc-card">
@@ -22,16 +25,17 @@ function ProductCard({ product, category }: { product: Product; category: string
     </Link><WishlistButton productId={product.id} name={product.name} compact/></div>
     <div className="nmc-card-body"><span className="nmc-muted nmc-overline">{category}</span><h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
       <div className="nmc-price"><strong>{money(product.price)}</strong>{product.compare_at_price && <del>{money(product.compare_at_price)}</del>}</div>
-      <p className={`nmc-stock ${product.stock_quantity === 0 ? "nmc-stock-out" : product.stock_quantity <= 5 ? "nmc-stock-low" : ""}`}><span/>{product.stock_quantity === 0 ? "Out of stock" : product.stock_quantity <= 5 ? "Low stock" : "In stock"}</p>
+      <p className={stockClass(product.stock_quantity,known)}><span/>{stockLabel(product.stock_quantity,known)}</p>
       <div className="nmc-card-actions">
-        {product.has_variants ? <Link href={`/products/${product.slug}`} className="nm-button nm-primary nmc-select-options">Select options <ArrowRight size={15}/></Link> : <AddToCart productId={product.id} variantId={null} stock={product.stock_quantity} ready compact/>}
+        {product.has_variants ? <Link href={`/products/${product.slug}`} className="nm-button nm-primary nmc-select-options">Select options <ArrowRight size={15}/></Link> : <AddToCart productId={product.id} variantId={null} stock={product.stock_quantity} stockKnown={known} ready compact/>}
         <Link href={`/products/${product.slug}`} className="nmc-card-link">View details <ArrowRight size={15}/></Link>
       </div>
     </div>
   </article>;
 }
 export default function Shop({catalogue, initialQuery, initialCategory, unavailable = false}: {catalogue: Catalogue; initialQuery: string; initialCategory: string; unavailable?: boolean}) {
-  const { categories, subcategories, products } = catalogue;
+  const { categories, subcategories } = catalogue;
+  const {products,known}=useAvailableProducts(catalogue.products);
   const [query,setQuery] = useState(initialQuery);
   const [search,setSearch] = useState(initialQuery);
   const [category,setCategory] = useState(categories.find(c => c.slug === initialCategory || c.name === initialCategory)?.id ?? "");
@@ -44,15 +48,15 @@ export default function Shop({catalogue, initialQuery, initialCategory, unavaila
   const [slide,setSlide] = useState(0);
   const [paused,setPaused] = useState(false);
   const [hovered,setHovered] = useState(false);
-  const slides = useMemo(() => products.filter(p => p.is_featured && p.stock_quantity > 0 && p.images.length).slice(0,3), [products]);
+  const slides = useMemo(() => products.filter(p => p.is_featured && p.stock_quantity > 0 && known && p.images.length).slice(0,3), [products,known]);
   useEffect(() => { if (paused || hovered || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const timer = window.setInterval(() => setSlide(s => (s+1)%slides.length), 6500); return () => window.clearInterval(timer); }, [paused,hovered,slides.length]);
   const featured = slides[slide % Math.max(slides.length,1)];
   const catName = (id: string) => categories.find(c => c.id === id)?.name ?? "NovaMart";
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const rows = products.filter(p => (!category || p.category_id === category) && (!sub || p.subcategory_id === sub) && (!stock || p.stock_quantity > 0) && (!sale || (p.compare_at_price ?? 0) > p.price) && (!term || [p.name,p.brand,p.short_description,p.description,categories.find(c=>c.id===p.category_id)?.name,subcategories.find(s=>s.id===p.subcategory_id)?.name].filter(Boolean).join(" ").toLowerCase().includes(term)));
+    const rows = products.filter(p => (!category || p.category_id === category) && (!sub || p.subcategory_id === sub) && (!stock || (known && p.stock_quantity > 0)) && (!sale || (p.compare_at_price ?? 0) > p.price) && (!term || [p.name,p.brand,p.short_description,p.description,categories.find(c=>c.id===p.category_id)?.name,subcategories.find(s=>s.id===p.subcategory_id)?.name].filter(Boolean).join(" ").toLowerCase().includes(term)));
     return rows.sort((a,b) => sort === "price-low" ? a.price-b.price : sort === "price-high" ? b.price-a.price : sort === "name" ? a.name.localeCompare(b.name) : sort === "newest" ? Number(b.is_new_arrival)-Number(a.is_new_arrival) || b.created_at.localeCompare(a.created_at) : Number(b.is_featured)-Number(a.is_featured) || a.name.localeCompare(b.name));
-  }, [products,categories,subcategories,category,sub,stock,sale,search,sort]);
+  }, [products,categories,subcategories,category,sub,stock,sale,search,sort,known]);
   const pages = Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   const current = Math.min(page,pages);
   const shown = filtered.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE);
@@ -100,7 +104,8 @@ export default function Shop({catalogue, initialQuery, initialCategory, unavaila
     <div className="nmc-chips" aria-label="Product categories"><button aria-pressed={!category} onClick={()=>selectCategory("")}><LayoutGrid size={15}/> All products</button>{categories.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>selectCategory(c.id)}>{c.name}</button>)}{active && <button className="nmc-clear" onClick={clear}><X size={15}/> Clear filters</button>}</div>
     {category && <div className="nmc-chips" aria-label="Subcategories"><button aria-pressed={!sub} onClick={()=>{setSub("");setPage(1);}}>All {catName(category)}</button>{subcategories.filter(s=>s.category_id===category).map(s=><button key={s.id} aria-pressed={sub===s.id} onClick={()=>{setSub(s.id);setPage(1);}}>{s.name}</button>)}</div>}
     {filters && <div id="nmc-filters" className="nmc-filter-panel"><form onSubmit={e=>{e.preventDefault();setSearch(query);setPage(1);}}><label htmlFor="nmc-filter-search">Search catalogue</label><div className="nmc-filter-input"><Search size={17}/><input id="nmc-filter-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Product or brand"/><button type="submit">Search</button></div></form><label><input type="checkbox" checked={stock} onChange={e=>{setStock(e.target.checked);setPage(1);}}/> In stock only</label><label><input type="checkbox" checked={sale} onChange={e=>{setSale(e.target.checked);setPage(1);}}/> On sale only</label></div>}
-    {shown.length ? <div className="nmc-grid">{shown.map(p=><ProductCard key={p.id} product={p} category={catName(p.category_id)}/>)}</div>:<div className="nmc-empty"><PackageOpen size={44}/><h3>No products found</h3><p>Try a different search or clear your filters.</p><button className="nm-button nm-primary" onClick={clear}>Clear filters</button></div>}
+    {!known && <p className="nmc-muted" role="status">Stock availability temporarily unavailable. We’ll check again shortly.</p>}
+    {shown.length ? <div className="nmc-grid">{shown.map(p=><ProductCard key={p.id} product={p} category={catName(p.category_id)} known={known}/>)}</div>:<div className="nmc-empty"><PackageOpen size={44}/><h3>No products found</h3><p>Try a different search or clear your filters.</p><button className="nm-button nm-primary" onClick={clear}>Clear filters</button></div>}
     {pages>1 && <nav className="nmc-pagination" aria-label="Product pages"><button disabled={current===1} onClick={()=>{setPage(current-1);scrollResults();}} aria-label="Previous page"><ArrowLeft size={17}/></button>{Array.from({length:pages},(_,i)=><button key={i} aria-current={current===i+1?"page":undefined} onClick={()=>{setPage(i+1);scrollResults();}}>{i+1}</button>)}<button disabled={current===pages} onClick={()=>{setPage(current+1);scrollResults();}} aria-label="Next page"><ArrowRight size={17}/></button></nav>}
     </section></>}
   </main><CatalogueFooter/></div>;

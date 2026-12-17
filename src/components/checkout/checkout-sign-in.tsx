@@ -1,0 +1,11 @@
+'use client';
+import { useRef,useState,type FormEvent } from 'react';
+import Link from 'next/link';
+import { loginForCheckout } from '@/lib/auth/checkout-login';
+import type { DeliveryDetails } from '@/lib/checkout/delivery';
+import type { CheckoutHandoff } from '@/lib/checkout/addresses';
+export default function CheckoutSignIn({details,onSignedIn,onCancel}:{details:DeliveryDetails;onSignedIn:(handoff:CheckoutHandoff|null)=>void;onCancel:()=>void}){
+  const [email,setEmail]=useState(details.email);const [password,setPassword]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const lock=useRef(false);
+  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setError('');try{const result=await loginForCheckout({email,password});if(!result.ok){setError(result.message);return;}setPassword('');onSignedIn(result.userId&&result.email&&result.email.toLowerCase()===details.email.trim().toLowerCase()?{userId:result.userId,details:{...details}}:null);}catch{setError('We couldn’t sign you in. Please try again.');}finally{lock.current=false;setBusy(false);}}
+  return <form className="nmaddr-signin rounded-xl border border-border p-4 mb-4" onSubmit={submit}><h3>Sign in to your account</h3><p className="nmco-muted">Your entered delivery details will stay with this checkout if they use the same email as your account.</p><fieldset disabled={busy} className="nmco-fields mt-3"><label className="nmco-field"><span>Email address</span><input type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="nmco-field"><span>Password</span><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><Link className="nmco-text-button" href="/forgot-password">Forgot password?</Link><div className="nmaddr-actions"><button className="nm-button nmco-secondary" type="button" onClick={onCancel}>Cancel</button><button className="nm-button nm-primary" type="submit">{busy?'Signing in…':'Sign in'}</button></div></fieldset>{error&&<p className="nmco-error" role="alert">{error}</p>}</form>;
+}
