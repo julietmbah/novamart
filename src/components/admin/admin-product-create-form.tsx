@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, CheckCircle2, CircleAlert, Package, Plus, Save } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Images, Package, Plus, Save } from "lucide-react";
 import { createProductDraft } from "@/lib/admin/product-create-action";
 import { initialProductDraft, initialProductDraftState, makeProductSlug,
   type ProductDraftErrors, type ProductDraftField, type ProductFormOptions } from "@/lib/admin/product-create";
@@ -56,7 +56,8 @@ function CreateDraftForm({options, onAnother}: {options: ProductFormOptions; onA
       <p><strong>{state.product.name}</strong> has been added. It will not appear in your online store until it is published.</p>
       <div className="nmad-create-saved-code"><Package size={18} aria-hidden="true"/> Product code: <strong>{state.product.sku}</strong></div>
       <div className="nmad-create-actions">
-        <Link href="/admin/products?status=draft" prefetch={false} className="nmad-primary-btn">View drafts</Link>
+        <Link href={"/admin/products/"+state.product.id+"/images"} prefetch={false} className="nmad-primary-btn"><Images size={16} aria-hidden="true"/> Add images</Link>
+        <Link href="/admin/products?status=draft" prefetch={false} className="nmad-product-secondary">View drafts</Link>
         <button type="button" onClick={onAnother} className="nmad-product-secondary"><Plus size={16} aria-hidden="true"/> Add another product</button>
       </div>
     </section>;

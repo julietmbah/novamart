@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, ClipboardList, Package, PackageCheck, Plus, SearchX } from "lucide-react";
+import { Archive, ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, ClipboardList, Images, Package, PackageCheck, Pencil, Plus, SearchX } from "lucide-react";
 import CatalogueImage from "@/components/catalogue/catalogue-image";
 import {
   formatProductCount as number, formatProductDate, formatProductMoney as money, productListHref,
@@ -27,6 +27,8 @@ function ProductRow({product}: {product: AdminProductRow}) {
           <strong>{product.name}</strong>
           <span>{product.sku || "No SKU"}{product.brand ? " · " + product.brand : ""}</span>
           {product.hasVariants && <small>{number(product.activeSkus)} of {number(product.totalVariants)} options active</small>}
+          <div className="nmad-product-row-actions"><Link href={"/admin/products/" + product.id + "/edit"} className="nmad-product-view nmad-product-edit" prefetch={false} aria-label={"Edit " + product.name}><Pencil size={13} aria-hidden="true"/> Edit product</Link>
+          <Link href={"/admin/products/" + product.id + "/images"} className="nmad-product-view nmad-product-edit" prefetch={false} aria-label={"Manage images for " + product.name}><Images size={13} aria-hidden="true"/> Images</Link></div>
           {product.published && <Link href={"/products/" + product.slug} className="nmad-product-view" prefetch={false}>View in store <ArrowUpRight size={12} aria-hidden="true"/></Link>}
         </div>
       </div>

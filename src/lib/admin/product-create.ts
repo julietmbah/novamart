@@ -1,5 +1,7 @@
-export const productDraftFields = ["name", "sku", "slug", "category", "subcategory", "brand", "shortDescription",
-  "description", "price", "compareAtPrice", "stock", "lowStockThreshold"] as const;
+export const productInfoFields = ["name", "sku", "slug", "category", "subcategory", "brand", "shortDescription", "description"] as const;
+export type ProductInfoField = typeof productInfoFields[number];
+export type ProductInfoFields = Record<ProductInfoField, string>;
+export const productDraftFields = [...productInfoFields, "price", "compareAtPrice", "stock", "lowStockThreshold"] as const;
 export type ProductDraftField = typeof productDraftFields[number];
 export type ProductDraftFields = Record<ProductDraftField, string>;
 export type ProductDraftErrors = Partial<Record<ProductDraftField, string>>;
@@ -61,14 +63,14 @@ export type ProductDraftRpcArgs = {
   p_price: number; p_compare_at_price: number | null; p_stock: number; p_low_stock_threshold: number;
 };
 
-export function validateProductDraft(fields: ProductDraftFields):
-  {ok: true; args: ProductDraftRpcArgs} | {ok: false; errors: ProductDraftErrors} {
+export type ProductInfoRpcArgs = Pick<ProductDraftRpcArgs, "p_name" | "p_sku" | "p_slug" | "p_category" |
+  "p_subcategory" | "p_brand" | "p_short_description" | "p_description">;
+
+export function validateProductInfo(fields: ProductInfoFields):
+  {ok: true; args: ProductInfoRpcArgs} | {ok: false; errors: ProductDraftErrors} {
   const name = fields.name.trim(), sku = fields.sku.trim().toUpperCase(), slug = fields.slug.trim().toLowerCase();
   const category = fields.category.trim().toLowerCase(), subcategory = fields.subcategory.trim().toLowerCase();
   const brand = fields.brand.trim(), shortDescription = fields.shortDescription.trim(), description = fields.description.trim();
-  const price = parseNairaToKobo(fields.price);
-  const compareAt = fields.compareAtPrice.trim() ? parseNairaToKobo(fields.compareAtPrice) : null;
-  const stock = parseQuantity(fields.stock), threshold = parseQuantity(fields.lowStockThreshold);
   const errors: ProductDraftErrors = {};
   const hasNull = (value: string) => value.includes("\u0000");
   if (length(name) < 2 || length(name) > 200 || hasNull(name)) errors.name = "Enter a product name between 2 and 200 characters.";
@@ -79,16 +81,27 @@ export function validateProductDraft(fields: ProductDraftFields):
   if (length(brand) > 100 || hasNull(brand)) errors.brand = "Enter up to 100 characters for the brand.";
   if (length(shortDescription) > 300 || hasNull(shortDescription)) errors.shortDescription = "Keep the short description within 300 characters.";
   if (!description || length(description) > 5000 || hasNull(description)) errors.description = "Enter a description of up to 5,000 characters.";
+  if (Object.keys(errors).length) return {ok: false, errors};
+  return {ok: true, args: {p_name: name, p_sku: sku, p_slug: slug, p_category: category,
+    p_subcategory: subcategory || null, p_brand: brand || null, p_short_description: shortDescription || null,
+    p_description: description}};
+}
+
+export function validateProductDraft(fields: ProductDraftFields):
+  {ok: true; args: ProductDraftRpcArgs} | {ok: false; errors: ProductDraftErrors} {
+  const info = validateProductInfo(fields);
+  const errors: ProductDraftErrors = info.ok ? {} : {...info.errors};
+  const price = parseNairaToKobo(fields.price);
+  const compareAt = fields.compareAtPrice.trim() ? parseNairaToKobo(fields.compareAtPrice) : null;
+  const stock = parseQuantity(fields.stock), threshold = parseQuantity(fields.lowStockThreshold);
   if (price === null) errors.price = "Enter a price from ₦0.01 to ₦21,474,836.47, with up to two decimal places.";
   if (fields.compareAtPrice.trim() && (compareAt === null || (price !== null && compareAt <= price))) {
     errors.compareAtPrice = "Enter an original price greater than the selling price, or leave it empty.";
   }
   if (stock === null) errors.stock = "Enter a whole number from 0 to 2,147,483,647.";
   if (threshold === null) errors.lowStockThreshold = "Enter a whole number from 0 to 2,147,483,647.";
-  if (Object.keys(errors).length || price === null || stock === null || threshold === null) return {ok: false, errors};
-  return {ok: true, args: {p_name: name, p_sku: sku, p_slug: slug, p_category: category,
-    p_subcategory: subcategory || null, p_brand: brand || null, p_short_description: shortDescription || null,
-    p_description: description, p_price: price, p_compare_at_price: compareAt, p_stock: stock,
+  if (!info.ok || Object.keys(errors).length || price === null || stock === null || threshold === null) return {ok: false, errors};
+  return {ok: true, args: {...info.args, p_price: price, p_compare_at_price: compareAt, p_stock: stock,
     p_low_stock_threshold: threshold}};
 }
 

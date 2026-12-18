@@ -8,7 +8,7 @@ NovaMart is a mobile-first, full-stack e-commerce portfolio project combining a 
 
 **Last updated: 18 December 2026**
 
-NovaMart is under active development. The customer storefront, authentication, database-backed shopping, test checkout, customer order/payment history and administrator dashboard are implemented. Phase 7.3 (Administrator Dashboard Analytics and KPIs) passed local verification and was committed and pushed to `feature/admin-auth-rbac` at commit `0b6fc53`. Phase 7.4.1 product listing and live filters have been verified by the project owner. Phase 7.4.2 adds secure product draft creation and awaits local database, browser and compilation verification. The administrator feature branch still requires reviewed integration into `dev` and `staging`.
+NovaMart is under active development. The customer storefront, authentication, database-backed shopping, test checkout, customer order/payment history and administrator dashboard are implemented. Phase 7.3 (Administrator Dashboard Analytics and KPIs) passed local verification and was committed and pushed to `feature/admin-auth-rbac` at commit `0b6fc53`. Phases 7.4.1 and 7.4.2 were committed and pushed to `feature/admin-auth-rbac` at `2a005aa` after the owner confirmed automatic filters, successful SQL execution, compilation and draft creation in the browser (22 products: 21 active and one draft). Phase 7.4.3 product editing was confirmed working by the owner; its commit/push has not yet been reported. Phase 7.4.4 prepares secure Storage-backed product image management and awaits local SQL, compile, actual upload and browser verification. The administrator feature branch still requires reviewed integration into `dev` and `staging`.
 
 | Phase | Description | Status |
 |---|---|---|
@@ -24,16 +24,18 @@ NovaMart is under active development. The customer storefront, authentication, d
 | 7.2.1–7.2.2 | Loading states and persistent administrator workspace | Implemented |
 | 7.3 | Administrator dashboard analytics and KPIs | Implemented — locally verified |
 | 7.4.1 | Administrator product listing and automatic filters | Implemented — owner-confirmed |
-| 7.4.2 | Administrator product draft creation | Implemented in update — local verification pending |
-| 7.4.3–7.4.7 | Complete administrator product management | Planned |
+| 7.4.2 | Administrator product draft creation | Implemented — owner-confirmed and pushed |
+| 7.4.3 | Edit existing product information | Implemented — owner-confirmed |
+| 7.4.4 | Product image upload and gallery management | Implemented in update — local verification pending |
+| 7.4.5–7.4.7 | Complete administrator product management | Planned |
 | 8 | Order fulfilment and delivery management | Planned — simulated deliveries |
 | 9 | Security, test payment readiness and portfolio deployment | Planned |
 
 **Current development branch:** `feature/admin-auth-rbac`.
 
-**Current milestone:** Phase 7.4.2 — administrator product draft creation.
+**Current milestone:** Phase 7.4.4 — product image management.
 
-**Next milestone after verification:** Phase 7.4.3 — edit product information.
+**Next milestone after verification:** Phase 7.4.5 — product variants and pricing.
 
 Payments, inventory processing and sales figures currently support development/test workflows. No live payment launch, production readiness or complete security audit is claimed. Additional commercial management modules are future enhancements, not requirements for the first portfolio release.
 
@@ -53,6 +55,8 @@ Payments, inventory processing and sales figures currently support development/t
 - [Phase 7.3 — Dashboard Analytics and KPIs](#phase-73--dashboard-analytics-and-kpis)
 - [Phase 7.4.1 — Administrator Product Listing](#phase-741--administrator-product-listing)
 - [Phase 7.4.2 — Add Products](#phase-742--add-products)
+- [Phase 7.4.3 — Edit Products](#phase-743--edit-products)
+- [Phase 7.4.4 — Product Images](#phase-744--product-images)
 - [Code Quality and Quality Assurance](#code-quality-and-quality-assurance)
 - [Git Branch Strategy](#git-branch-strategy)
 - [Security](#security)
@@ -98,7 +102,9 @@ Payments, inventory processing and sales figures currently support development/t
 - 7-, 30- and 90-day reporting filters, manual refresh and permission-specific data visibility.
 - Read-only administrator product catalogue with server-side search, filtering, sorting, pagination, images, product status, variant pricing and reservation-aware stock.
 - Authorized product draft creation with category and brand choices, exact naira pricing, starting inventory, input validation and creation audit events.
-- Navigation and protected placeholder pages for other future management modules; editing, product images, variants, publishing, archiving and the remaining management operations are not yet implemented.
+- Authorized editing of existing product metadata, including name, SKU, slug, descriptions, category and brand. Version checks prevent overwriting changed details, and changes are audited.
+- Multiple product photo uploads, previews, descriptions, primary image selection, gallery ordering, replacement and removal using private Supabase Storage. Existing external demo photos remain supported.
+- Navigation and protected placeholder pages for other future management modules; variants, pricing changes, publishing, archiving and the remaining management operations are not yet implemented.
 
 ## Technology Stack
 
@@ -150,6 +156,10 @@ novamart/
 │   │   │   │   ├── layout.tsx
 │   │   │   │   ├── page.tsx
 │   │   │   │   ├── products/
+│   │   │   │   │   ├── new/
+│   │   │   │   │   └── [productId]/
+│   │   │   │   │       ├── edit/
+│   │   │   │   │       └── images/
 │   │   │   │   └── [section]/
 │   │   │   ├── login/
 │   │   │   └── access-denied/
@@ -274,9 +284,11 @@ The customer-facing reset entry point is `/reset-password`. Successful ordinary 
 | `/admin` | Role-protected dashboard and analytics |
 | `/admin/products` | Role-protected product listing and Add product entry point |
 | `/admin/products/new` | Role-protected product draft creation |
+| `/admin/products/[productId]/edit` | Role-protected existing product metadata editing |
+| `/admin/products/[productId]/images` | Role-protected product upload and image gallery management |
 | `/admin/[section]` | Role-protected remaining planned management modules |
 
-The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`, `customers`, `promotions`, `shipping`, `reviews`, `administrators`, `audit`, `reports` and `settings`. The products route now provides a functional listing and draft creation workflow; navigation availability does not imply that the other modules are operational.
+The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`, `customers`, `promotions`, `shipping`, `reviews`, `administrators`, `audit`, `reports` and `settings`. The products route now provides a functional listing, draft creation, metadata editing and photo management workflow; navigation availability does not imply that the other modules are operational.
 
 ### Server API routes
 
@@ -295,6 +307,8 @@ The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`
 | `/api/webhooks/paystack` | Signed test payment events |
 | `/api/account/orders`, `/api/account/payments` | Owner-authorized history |
 | `/api/admin/session` | Administrator session status |
+| `/api/admin/products/[productId]/images` | Authorized upload and gallery mutations |
+| `/api/catalogue/images/[productId]/[fileName]` | RLS-protected delivery of uploaded images |
 
 Dashboard analytics and product listing use the authenticated Supabase RPCs `admin_dashboard_analytics` and `admin_list_products` on the server, not separate public analytics or administration listing APIs.
 
@@ -427,8 +441,10 @@ Use your established Supabase migration workflow or execute complete migration f
 - `20261218000100_admin_dashboard_analytics.sql`
 - `20261218000200_admin_product_listing.sql`
 - `20261218000300_admin_create_product_draft.sql`
+- `20261218000400_admin_edit_product_info.sql`
+- `20261218000500_admin_product_images.sql`
 
-These migrations establish customer profiles, catalogue and variants, account shopping, checkout and addresses, delivery, orders, test payments, webhooks, test inventory reservations, receipts, customer history, administrator RBAC, dashboard analytics, the administrator product listing and secure product draft creation.
+These migrations establish customer profiles, catalogue and variants, account shopping, checkout and addresses, delivery, orders, test payments, webhooks, test inventory reservations, receipts, customer history, administrator RBAC, dashboard analytics, the administrator product listing, secure product draft creation, product metadata editing and private Storage-backed image management.
 
 For an existing database, apply **only** migrations not already applied. Never blindly rerun historical migrations on a populated environment. Maintain migration history and back up data before schema changes.
 
@@ -644,7 +660,7 @@ Available units subtract unexpired held reservations separately for each SKU, cl
 
 Both `dashboard.read` and `products.manage` are required on the server page and independently in the restricted `admin_list_products` RPC. The existing super administrator, store administrator and product manager roles can access the listing. Other roles and ordinary customers cannot access unpublished catalogue records through this RPC.
 
-The Phase 7.4.1 listing function is read-only, validates input, uses fixed SQL and a pinned search path, and returns only list fields. It introduces no service-role client, direct table grants or storefront RLS changes. Product draft creation is introduced separately in Phase 7.4.2; other mutations remain future phases.
+The Phase 7.4.1 listing function is read-only, validates input, uses fixed SQL and a pinned search path, and returns only list fields. It introduces no service-role client, direct table grants or storefront RLS changes. Product draft creation, metadata editing and image management are introduced separately in Phases 7.4.2–7.4.4; other mutations remain future phases.
 
 ### Installation
 
@@ -679,7 +695,7 @@ npm run dev
 
 ### Verification status
 
-The initial product listing was owner-confirmed with 21 products in the development database. The subsequent automatic-filter and plain-language update was also confirmed working by the project owner. Phase 7.4.1 is accepted locally; a commit and push of this checkpoint have not yet been confirmed.
+The initial product listing was owner-confirmed with 21 products in the development database. The subsequent automatic-filter and plain-language update was also confirmed working by the project owner. Phase 7.4.1 is accepted locally and was committed and pushed together with Phase 7.4.2 at `2a005aa`.
 
 The five administrator Node regression files and eight independent checkout/receipt/customer-history regression files passed in the preparation workspace. Full dependency installation and dependency-based regression tests were blocked by an unavailable offline npm package; Next.js compilation, lint, TypeScript, live SQL execution, browser/visual acceptance and actual data comparisons must be verified locally. The update does not perform a GitHub push or change a live database. Only mark the milestone complete and commit it after successful local verification.
 
@@ -698,7 +714,7 @@ Open Products in the administrator workspace and select **Add product**, or navi
 - Errors are explained beside the relevant fields; input is retained when validation fails. Submitting disables the form while saving, and the database prevents duplicate product codes and web addresses.
 - Responsive, readable form layout, light/dark mode support, keyboard-accessible controls, existing administrator shell and content-only loading skeleton.
 
-The product always starts in the **draft** state. Featured/new-arrival flags and variant mode start false. Draft products are hidden from customers under existing storefront RLS. Editing, product photographs, variants, pricing changes, publication, archival and stock adjustment continue in later milestones; no inactive feature buttons are presented.
+The product always starts in the **draft** state. Featured/new-arrival flags and variant mode start false. Draft products are hidden from customers under existing storefront RLS. Product editing is available in Phase 7.4.3 and the Add images action opens Phase 7.4.4 after a successful draft creation. Variants, pricing changes, publication, archival and stock adjustment continue in later milestones; no inactive feature buttons are presented.
 
 ### Authorization and validation
 
@@ -743,7 +759,121 @@ npm run dev
 
 ### Verification status
 
-The six administrator Node regression files passed in the preparation workspace. A PostgreSQL/Supabase instance and the complete Next.js dependency set are unavailable there, so live SQL execution, full lint/compilation and actual browser checks remain pending on the owner's computer. No GitHub push or live database mutation was performed in preparation.
+The six administrator Node regression files passed in the preparation workspace and on the owner's computer. The owner reported successful route generation, ESLint, TypeScript and optimized build (44 generated pages), successful SQL execution, and confirmed that Classic Wireless Headphones (NM-TEST-001) saved as a draft and appeared in the administrator list. The remainder of the browser checklist and any unreported negative-path checks should be covered in regression testing. Phases 7.4.1 and 7.4.2 were committed and pushed at `2a005aa`.
+
+## Phase 7.4.3 — Edit Products
+
+### Functionality
+
+Open Products and select **Edit product** under the product name. The editor uses the immutable product UUID, not its editable public web address. It works with draft, active and archived products.
+
+- Existing product name, code (SKU), web address, descriptions, category, subcategory and brand are prefilled.
+- Renaming does not automatically change the existing web address. Use name explicitly generates a new address. Existing shared links may stop working if an active product address changes; redirects for old addresses are not implemented.
+- Subcategory choices follow the selected category; changing category clears the prior subcategory. An unavailable existing category/subcategory must be corrected before saving.
+- Clear success/error feedback, keyboard-accessible inputs, responsive theme support, and content-only skeleton shimmer with the existing sidebar/header.
+- Price, original price, stock, images, variant options, featured flags and publication status are deliberately outside this edit form. Existing values are preserved. Changes to active product metadata are reflected in the storefront; draft and archived products remain unpublished.
+
+### Authorization and consistency
+
+The server page, server action and database functions independently check administrator permissions. `admin_get_product_for_edit(uuid)` reads only editable fields, status and a version token. `admin_update_product_info(...)` accepts a fixed whitelist of metadata fields and requires the version token from the original form. It locks the product row before comparing the token, rejecting stale edits to metadata/status instead of overwriting them. Stock and price changes do not invalidate the metadata token and cannot be overwritten by this RPC.
+
+The normalized SKU lock matches draft creation. The update excludes its own product from duplicate SKU/slug checks, rejects variant SKU conflicts and requires valid active category/subcategory relationships. Database unique constraints protect concurrent slug updates. Changed metadata and `product_info_updated:<product UUID>` audit events commit atomically; unchanged submissions do not update the timestamp or add an audit event. There is no service-role client, direct table grant, storefront RLS change or product deletion.
+
+### Installation and verification
+
+1. Keep the committed Phase 7.4.2 checkpoint (`2a005aa`). Stop the running development server and extract the Phase 7.4.3 incremental ZIP into the project root. No dependencies, environment variables or seeds change.
+2. Run the complete contents of `supabase/migrations/20261218000400_admin_edit_product_info.sql` in the development Supabase SQL Editor (if not already applied).
+3. Run the complete contents of `tests/admin-product-edit.verify.sql` in the same development SQL Editor. It requires an active verified super administrator, verified ordinary customer and active category; it checks the existing administrator roles, duplicate product/variant codes, duplicate slugs, invalid categories, stale version rejection, missing products, unchanged metadata submissions, storefront isolation, protected fields and audit. All temporary fixture rows roll back, including temporary images and variants; identity sequence gaps are possible. Run ROLLBACK if any statement fails. Never execute only the fixture creation sections.
+4. Run all administrator regression tests and application checks:
+
+```powershell
+npx next typegen
+node tests/admin-rbac.mock.mjs
+node tests/admin-navigation.mock.mjs
+node tests/admin-loading.mock.mjs
+node tests/admin-analytics.mock.mjs
+node tests/admin-products.mock.mjs
+node tests/admin-product-create.mock.mjs
+node tests/admin-product-edit.mock.mjs
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run dev
+```
+
+### Browser acceptance checklist
+
+- Open Products, select the Draft filter and choose Edit product under Classic Wireless Headphones (NM-TEST-001).
+- Change the name to Classic Wireless Headphones Pro, update the short description and save. Confirm the existing web address remains unchanged unless Use name is selected.
+- Verify the edited name, unchanged SKU, ₦25,000 selling price, 20 available units and Draft status in the list; the product count remains unchanged. Verify the draft is still hidden from customers.
+- Reopen the form and verify saved values. Change category and verify subcategories reset. Test a duplicate product/variant SKU and duplicate web address; confirm the original values remain when a save fails.
+- Open the same draft in two tabs, save a description change in one, then attempt to save the older form in the other. Confirm the conflict message and reopen the product to see the newer data.
+- Verify Cancel does not write, invalid/missing product IDs show a clear error, unauthorized customers/limited roles cannot read or edit through the route or RPC, and existing storefront, checkout, filters and product creation continue to work.
+- Check dark/light themes, mobile form layout, keyboard focus, and content-only skeleton shimmer. Do not publish the draft; it will be used for the image-management phase.
+
+### Verification status
+
+All seven administrator Node mock regression files passed in the preparation workspace. The owner subsequently confirmed that the editing phase was working; detailed local regression results and the Phase 7.4.3 commit/push have not been reported. Save the verified checkpoint before installing the next update.
+
+## Phase 7.4.4 — Product Images
+
+### Functionality
+
+Open Products and select **Images** beside Edit product. Alternatively, choose Add images after creating a draft or Manage images after saving product details. The gallery supports:
+
+- Selecting or dragging and dropping multiple JPG, PNG or WebP files from your computer, previewing them and editing their descriptions before uploading.
+- Up to eight images per product and 3 MiB (3,145,728 bytes) per file. Uploads are processed sequentially with actual completed-file progress to keep each request bounded. Existing galleries above this limit may be reduced or have individual photographs replaced.
+- An automatically selected primary image on the first upload. The primary image appears first in administrator lists, storefront galleries, cart and wishlist. Other images can be reordered with arrow buttons.
+- Changing image descriptions, replacing an image without first removing the old image, and removing an image after confirmation. Removing the primary image promotes the first remaining image.
+- Existing external demo image URLs are preserved. Replacing or removing those references does not delete files from the external provider.
+- Responsive gallery, keyboard-accessible controls, dark/light theme and a content-only loading skeleton. Product prices, inventory, category, variants and publication status are not changed.
+
+### Storage and authorization
+
+The migration provisions the **private** `novamart-product-images` bucket with size and MIME restrictions and immutable object names. It refuses to reuse an incompatible existing bucket. Storage RLS limits authenticated writes to one-use reservations issued to verified administrators with both dashboard and product permissions. A private reservation table tracks pending, attached and retired paths. Upload bytes go through the Supabase Storage API using the signed-in administrator session; no service-role key or direct SQL changes to `storage.objects` are used. A server request checks the origin, session, size, MIME type and basic file signature.
+
+`product_images.image_url` stores a relative `/api/catalogue/images/<product UUID>/<image UUID>.<extension>` URL for uploaded photos. The same-origin delivery handler downloads from the private bucket using the requesting user's session (or anon role) and returns private, no-store image responses. Storage RLS permits public access only if an image row is visible through existing published-product RLS. Draft and archived uploads are therefore not public; existing third-party demo photos may already be public at their original URLs. Authorized administrators can see unpublished photos. Object URLs are not arbitrary remote sources; the renderer permits the existing demo host and the validated local delivery paths only.
+
+Reserve and attach operations check a gallery version under the parent product row lock. Successful attachments or replacements update the catalogue metadata and audit event atomically. Primary changes, descriptions, ordering and removal also check the version and audit changes. Storage object deletion follows retirement of an unreferenced metadata path; failed or expired uploads can be cleaned through Retry Storage cleanup. Never delete Storage metadata directly in SQL. Orphan cleanup can remain pending if network/storage operations fail; expired reservations become eligible after 20 minutes. An administrator can intentionally share files they are authorized to access; upload only intended public product photos. The format signature check does not fully decode, resize, strip EXIF or malware-scan photos. Production media processing and quota/rate-limit review remain future hardening work.
+
+### Installation and verification
+
+1. Confirm Phase 7.4.3 is working; commit and push it before extracting the new update. Stop the running server. Extract the Phase 7.4.4 incremental ZIP into the existing project root. No environment variables or dependencies are introduced.
+2. In the development Supabase SQL Editor run all of `supabase/migrations/20261218000500_admin_product_images.sql`. In Storage, check that `novamart-product-images` exists and is **private**, with the configured restrictions. Do not make the bucket public to fix access errors.
+3. Run the entire `tests/admin-product-images.verify.sql` in the development SQL Editor. It requires a verified active super administrator, a verified ordinary customer and an active category. The verifier exercises bucket configuration, grants/policies, reservation cancellation/expiry protection, missing upload rejection, image count, gallery primary/order/description/remove, stale and cross-product guards, existing roles, protected fields and audit. Database fixtures roll back. No actual Storage object metadata or bytes are inserted or deleted by this SQL test; run the browser checks below for real object access and cleanup. If a SQL statement errors, run ROLLBACK before retrying.
+4. Run these checks locally:
+
+```powershell
+npx next typegen
+node tests/admin-rbac.mock.mjs
+node tests/admin-navigation.mock.mjs
+node tests/admin-loading.mock.mjs
+node tests/admin-analytics.mock.mjs
+node tests/admin-products.mock.mjs
+node tests/admin-product-create.mock.mjs
+node tests/admin-product-edit.mock.mjs
+node tests/admin-product-images.mock.mjs
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run dev
+```
+
+### Browser acceptance checklist
+
+- Open Products, select the Draft filter, then Images under the headphones draft NM-TEST-001. Confirm the status remains Draft.
+- Choose one real JPG/PNG/WebP photo you have permission to upload (less than 3 MiB). Preview it and upload. Verify it appears in the gallery as primary, Storage has the uploaded object, the product list now displays the thumbnail and product counts, price and stock remain unchanged.
+- Add two other photos. Choose a different primary, reorder other images, edit a description, replace a photo, and confirm removal of a test photo. Check that the replacement keeps the slot, removed/retired files are no longer available to customers, and the selected primary is the list thumbnail. Verify the old managed file was physically removed through Storage or report any cleanup retry message.
+- Confirm a non-image file renamed to JPG, SVG, oversized file and the ninth new image are rejected. Try an upload while another tab changes the same gallery; it should fail safely and require a refresh. Verify a customer or limited unauthorized administrator cannot open the image manager or perform direct mutations.
+- Copy a managed photo's same-origin delivery URL from an authorized browser's image element. Open it in a separate signed-out browser/private window and verify a draft photo returns 404. For a published test product (use an isolated test item and restore the original gallery), verify the new image is visible in storefront and via that URL for the guest. Also test a normal authenticated customer and existing external demo thumbnails, cart/wishlist and product details.
+- Verify primary selection, replacement/removal and cleanup in actual Storage. SQL mock tests cannot prove Storage API availability. Never make the bucket public; resolve any Storage policy issue instead. The draft must stay unpublished throughout its editing and photo testing.
+- Verify the sidebar/header remain visible during skeleton loading, mobile layout, keyboard focus and both themes. Do not skip local lint, type checking and optimized build before committing.
+
+### Verification status
+
+All eight administrator Node mock regression files passed in the preparation workspace. Actual Supabase SQL execution, Storage operations, full Next.js lint/compilation and browser checks need to be performed on the owner's computer. No live database or Storage objects were changed and no push was performed in preparation.
+
+References: [Supabase Storage buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals), [Storage access control](https://supabase.com/docs/guides/storage/security/access-control), [Storage schema and API operations](https://supabase.com/docs/guides/storage/schema/design).
 
 ## Code Quality and Quality Assurance
 
@@ -774,13 +904,16 @@ node tests/admin-navigation.mock.mjs
 node tests/admin-loading.mock.mjs
 node tests/admin-analytics.mock.mjs
 node tests/admin-products.mock.mjs
+node tests/admin-product-create.mock.mjs
+node tests/admin-product-edit.mock.mjs
+node tests/admin-product-images.mock.mjs
 ```
 
 The tests cover role validation, customer denial, wildcard isolation, navigation guards, persistent workspace structure, accessible page-only loading, permission projections, invalid analytics responses, supported ranges, exact money handling, zero states, chart grouping, product listing query validation and pagination.
 
 Additional shopping, checkout, receipt, inventory and customer history mocked regression tests are located under `tests/`. SQL schema and security verification scripts use the `.verify.sql` suffix. Run applicable scripts against the isolated development database, review prerequisites and results, and use ordinary authenticated sessions for ownership/RLS checks rather than privileged service-role clients.
 
-### Latest verified results — Phase 7.3
+### Latest owner-verified results — Phase 7.4.2
 
 | Check | Result |
 |---|---|
@@ -789,13 +922,18 @@ Additional shopping, checkout, receipt, inventory and customer history mocked re
 | Administrator navigation mock | Passed |
 | Administrator content-only loading mock | Passed |
 | Administrator analytics mock | Passed |
-| ESLint | Passed after correcting JSX apostrophe |
+| Administrator product listing and automatic filters mock | Passed |
+| Administrator product draft creation mock | Passed |
+| ESLint | Passed |
 | TypeScript | Passed |
-| Next.js optimized build | Passed (42/42 generated during build) |
+| Next.js optimized build | Passed (44/44 generated during build) |
 | Development analytics SQL verification | Successful, no result rows |
 | Dashboard database data | Owner-confirmed via browser |
 | 7-, 30- and 90-day filters | Owner-confirmed |
 | Persistent administrator sidebar and loading | Owner-confirmed working |
+| Product creation and draft listing | Owner-confirmed in browser |
+| Phase 7.4.3 product edit | Owner-confirmed working; detailed local checks/push not reported |
+| Phase 7.4.4 mock regression | Passed in preparation workspace; local SQL/Storage/build/browser checks pending |
 | Portfolio deployment security review | Pending |
 
 The earlier profile isolation script passed its tested owner-read/update, denied cross-profile and anonymous permission checks. Isolated tests and successful builds are not a comprehensive authorization audit or evidence of production readiness.
@@ -850,7 +988,7 @@ feature/* or fix/* → dev → staging → main
 5. Merge through reviewed GitHub pull requests into `dev`, then into `staging`.
 6. Verify staging before promoting an approved portfolio demo release to `main`.
 
-Phases 5 and 6 have been developed and integrated through the customer checkout/history work. The administrator Phase 7.3 checkpoint is locally verified, committed and pushed at `0b6fc53`. Phase 7.4.1 product listing and automatic filters are owner-confirmed; commit/push of that checkpoint has not yet been confirmed. Phase 7.4.2 awaits local database and application validation; administrator branch integration remains pending.
+Phases 5 and 6 have been developed and integrated through the customer checkout/history work. The administrator Phase 7.3 checkpoint is locally verified, committed and pushed at `0b6fc53`. Phases 7.4.1 and 7.4.2 were owner-confirmed and pushed at `2a005aa`. Phase 7.4.3 is owner-confirmed working; save its Git checkpoint before installing Phase 7.4.4. Administrator branch integration remains pending.
 
 ### Commit conventions
 
@@ -939,13 +1077,13 @@ Successful builds, hidden links and client-side validation are not security boun
 - [x] 7.2.1–7.2.2 Accessible page-content skeletons and persistent sidebar/header.
 - [x] 7.3 Database-backed dashboard analytics and KPIs.
 - [x] 7.4.1 Product listing, automatic search, filtering and pagination — owner-confirmed.
-- [ ] 7.4.2 Create products — draft creation prepared, awaiting local verification.
-- [ ] 7.4.3 Edit product information.
-- [ ] 7.4.4 Product image management.
+- [x] 7.4.2 Create products — draft creation owner-confirmed and pushed.
+- [x] 7.4.3 Edit product information — owner-confirmed working.
+- [ ] 7.4.4 Product image management — prepared, awaiting SQL and actual Storage/browser verification.
 - [ ] 7.4.5 Variants and pricing.
 - [ ] 7.4.6 Activation, draft and archive workflows.
 - [ ] 7.4.7 Product management security and regression verification.
-Phase 7.4.2 is the current milestone; complete local verification before continuing to 7.4.3. The remaining product management work should keep permissions, audit records, storefront visibility and available stock consistent.
+Phase 7.4.4 is the current milestone; complete local verification before continuing to 7.4.5. The remaining product management work should keep permissions, audit records, storefront visibility and available stock consistent.
 
 ### Phase 8 — Order fulfilment and delivery management
 
