@@ -20,12 +20,12 @@ export default async function Page({ params }: { params: Promise<{ section: stri
     <>
       <div className="nmad-page-heading">
         <div><h1>{section.title}</h1><p>{section.description}</p></div>
-        <span className="nmad-pending-label"><Clock3 size={15} /> Planned</span>
+        <span className="nmad-pending-label"><Clock3 size={15} /> {section.phase === "future" ? "Future enhancement" : "Planned"}</span>
       </div>
       <section className="nmad-panel nmad-module-placeholder">
         <span className="nmad-placeholder-icon"><AdminSectionIcon name={section.icon} size={36} /></span>
         <h2>{section.title}</h2>
-        <p>This module is scheduled for Phase {section.phase}. No store records can be viewed or changed here yet.</p>
+        <p>{section.phase === "future" ? "This feature is planned as a future enhancement and is not part of the first portfolio release." : "This feature will be introduced in Phase 8, order fulfilment and delivery management."}</p>
         <Link href="/admin" className="nmad-primary-btn"><ArrowLeft size={17} /> Back to dashboard</Link>
       </section>
     </>

@@ -69,8 +69,8 @@ function InventoryPanel({data,alerts}: {data:NonNullable<AdminAnalytics["invento
     </div>
     {alerts!==null&&(alerts.length===0?<Empty>No low-stock or out-of-stock SKUs.</Empty>:<div className="nmad-stock-alert-list">{alerts.map(item=><div className="nmad-stock-alert" key={item.sku}><span className={`nmad-stock-symbol ${item.available===0?"is-out":""}`}><AlertTriangle size={18} aria-hidden="true"/></span><div><strong>{item.name}</strong><small>{item.sku}{item.variant?" · Variant":""} · Threshold {number(item.threshold)}</small></div><span className={`nmad-analytics-state ${item.available===0?"is-warning":""}`}>{item.available===0?"Out of stock":`${number(item.available)} left`}</span></div>)}</div>)}
     {alerts!==null&&data.lowStock+data.outOfStock>alerts.length&&<p className="nmad-analytics-footnote">Showing {alerts.length} of {number(data.lowStock+data.outOfStock)} affected SKUs.</p>}
-    <p className="nmad-analytics-footnote">Active variants use the low-stock threshold of their parent product. Stock counts are current, not date-filtered.</p>
-  </section>;
+
+  </section>;<p className="nmad-analytics-footnote">Active variants use their parent product&apos;s low-stock threshold. Stock counts are current, not date-filtered.</p>
 }
 function RecentOrders({rows}: {rows:RecentOrder[]}) {
   return <section className="nmad-panel nmad-analytics-table-panel">
@@ -111,7 +111,7 @@ export default function AdminOverview({ access, email, sections, days, analytics
     <div className="nmad-panels nmad-dashboard-bottom">
       <section className="nmad-panel" aria-labelledby="modules-title">
         <div className="nmad-panel-header"><div><h2 id="modules-title">Store management</h2><p>Modules available to your role.</p></div><span className="nmad-count">{modules.length}</span></div>
-        {modules.length?<div className="nmad-module-grid">{modules.map(section=><Link href={adminHref(section.slug)} key={section.slug} className="nmad-module"><span className="nmad-module-icon"><AdminSectionIcon name={section.icon}/></span><span className="nmad-module-copy"><strong>{section.title}</strong><small>Planned module</small></span><ArrowRight size={16} className="nmad-module-arrow" aria-hidden="true"/></Link>)}</div>:<Empty>Your account has dashboard access only.</Empty>}
+        {modules.length?<div className="nmad-module-grid">{modules.map(section=><Link href={adminHref(section.slug)} key={section.slug} className="nmad-module"><span className="nmad-module-icon"><AdminSectionIcon name={section.icon}/></span><span className="nmad-module-copy"><strong>{section.title}</strong><small>{section.phase ? "Planned module" : "Product catalogue"}</small></span><ArrowRight size={16} className="nmad-module-arrow" aria-hidden="true"/></Link>)}</div>:<Empty>Your account has dashboard access only.</Empty>}
       </section>
       <section id="your-access" className="nmad-panel nmad-access-panel" aria-labelledby="access-title">
         <div className="nmad-panel-header"><div><h2 id="access-title">Your access</h2><p>Current administrator identity.</p></div><ShieldCheck size={22} className="nmad-access-icon" aria-hidden="true"/></div>

@@ -16,6 +16,8 @@ const { parseAdminAccess } = await import("../src/lib/admin/access.ts");
 const role = (name, permissions) => parseAdminAccess({ role: name, permissions });
 const slugs = value => visibleAdminSections(value).map(item => item.slug);
 assert.equal(new Set(adminSections.map(item => item.slug)).size, adminSections.length);
+assert.deepEqual(adminSections.filter(item => item.phase === "8").map(item => item.slug), ["inventory", "orders", "shipping"]);
+assert.ok(adminSections.filter(item => !["", "products", "inventory", "orders", "shipping"].includes(item.slug)).every(item => item.phase === "future"));
 assert.equal(adminHref(""), "/admin");
 assert.equal(adminHref("orders"), "/admin/orders");
 assert.deepEqual(slugs(null), []);

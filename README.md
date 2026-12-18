@@ -2,13 +2,13 @@
 
 ### Shop Smarter. Live Better.
 
-NovaMart is a mobile-first, full-stack e-commerce portfolio project combining a premium shopping experience with a secure, maintainable application architecture. Version 1 is a single-vendor store designed to grow into a real commercial platform.
+NovaMart is a mobile-first, full-stack e-commerce portfolio project combining a premium shopping experience with a secure, maintainable application architecture. Version 1 is a single-vendor portfolio demonstration for recruiters, GitHub and learning. The deployment target is a public demo using isolated test data and Paystack test payments only, not a commercial shop accepting real orders or money.
 
 ## Project Status
 
 **Last updated: 18 December 2026**
 
-NovaMart is under active development. The customer storefront, authentication, database-backed shopping, test checkout, customer order/payment history and administrator dashboard are implemented. Phase 7.3 (Administrator Dashboard Analytics and KPIs) has passed local verification and is ready for commit on `feature/admin-auth-rbac`. The administrator feature branch still requires reviewed integration into `dev` and `staging`.
+NovaMart is under active development. The customer storefront, authentication, database-backed shopping, test checkout, customer order/payment history and administrator dashboard are implemented. Phase 7.3 (Administrator Dashboard Analytics and KPIs) passed local verification and was committed and pushed to `feature/admin-auth-rbac` at commit `0b6fc53`. Phase 7.4.1 product listing and live filters have been verified by the project owner. Phase 7.4.2 adds secure product draft creation and awaits local database, browser and compilation verification. The administrator feature branch still requires reviewed integration into `dev` and `staging`.
 
 | Phase | Description | Status |
 |---|---|---|
@@ -17,19 +17,25 @@ NovaMart is under active development. The customer storefront, authentication, d
 | 3 | Database and real authentication | Implemented and integrated |
 | 4 | Product catalogue and shopping cart | Implemented and integrated |
 | 5 | Checkout and payment integration | Implemented — Paystack test mode only |
-| 6 | Customer order and payment history | Implemented |
+| 5.9 | Order confirmation and receipts | Implemented — test orders |
+| 6 | Customer order and payment history | Implemented — delivery tracking follows in Phase 8 |
 | 7.1 | Administrator authentication and RBAC | Implemented |
 | 7.2 | Administrator portal and dashboard UI | Implemented |
 | 7.2.1–7.2.2 | Loading states and persistent administrator workspace | Implemented |
 | 7.3 | Administrator dashboard analytics and KPIs | Implemented — locally verified |
-| 7.4–7.17 | Administrator management modules and hardening | Planned |
-| 8 | Production security, testing and deployment | Planned |
+| 7.4.1 | Administrator product listing and automatic filters | Implemented — owner-confirmed |
+| 7.4.2 | Administrator product draft creation | Implemented in update — local verification pending |
+| 7.4.3–7.4.7 | Complete administrator product management | Planned |
+| 8 | Order fulfilment and delivery management | Planned — simulated deliveries |
+| 9 | Security, test payment readiness and portfolio deployment | Planned |
 
 **Current development branch:** `feature/admin-auth-rbac`.
 
-**Next milestone:** Phase 7.4.1 — administrator product listing, search, filters and pagination.
+**Current milestone:** Phase 7.4.2 — administrator product draft creation.
 
-Payments, inventory processing and sales figures currently support development/test workflows. No live payment launch, production readiness or complete security audit is claimed.
+**Next milestone after verification:** Phase 7.4.3 — edit product information.
+
+Payments, inventory processing and sales figures currently support development/test workflows. No live payment launch, production readiness or complete security audit is claimed. Additional commercial management modules are future enhancements, not requirements for the first portfolio release.
 
 ## Table of Contents
 
@@ -45,6 +51,8 @@ Payments, inventory processing and sales figures currently support development/t
 - [Checkout and Payments](#checkout-and-payments)
 - [Administrator Portal](#administrator-portal)
 - [Phase 7.3 — Dashboard Analytics and KPIs](#phase-73--dashboard-analytics-and-kpis)
+- [Phase 7.4.1 — Administrator Product Listing](#phase-741--administrator-product-listing)
+- [Phase 7.4.2 — Add Products](#phase-742--add-products)
 - [Code Quality and Quality Assurance](#code-quality-and-quality-assurance)
 - [Git Branch Strategy](#git-branch-strategy)
 - [Security](#security)
@@ -88,7 +96,9 @@ Payments, inventory processing and sales figures currently support development/t
 - Persistent navigation and content-only skeleton shimmer during requests.
 - Real database-derived KPIs, sales and order charts, stock alerts, recent orders and test transactions.
 - 7-, 30- and 90-day reporting filters, manual refresh and permission-specific data visibility.
-- Navigation and protected placeholder pages for future management modules; CRUD operations for those modules are not yet implemented.
+- Read-only administrator product catalogue with server-side search, filtering, sorting, pagination, images, product status, variant pricing and reservation-aware stock.
+- Authorized product draft creation with category and brand choices, exact naira pricing, starting inventory, input validation and creation audit events.
+- Navigation and protected placeholder pages for other future management modules; editing, product images, variants, publishing, archiving and the remaining management operations are not yet implemented.
 
 ## Technology Stack
 
@@ -105,7 +115,7 @@ Payments, inventory processing and sales figures currently support development/t
 | Brevo | Authentication email via custom SMTP |
 | Paystack | Payment processing — test mode only |
 | Resend | Optional allowlisted test order-confirmation email worker |
-| Vercel | Planned production hosting |
+| Vercel | Planned portfolio demo hosting |
 | Git, GitHub and npm | Version control and package management |
 
 ## Architecture
@@ -139,6 +149,7 @@ novamart/
 │   │   │   ├── (workspace)/
 │   │   │   │   ├── layout.tsx
 │   │   │   │   ├── page.tsx
+│   │   │   │   ├── products/
 │   │   │   │   └── [section]/
 │   │   │   ├── login/
 │   │   │   └── access-denied/
@@ -261,9 +272,11 @@ The customer-facing reset entry point is `/reset-password`. Successful ordinary 
 | `/admin/login` | Administrator sign-in |
 | `/admin/access-denied` | Unauthorized access feedback |
 | `/admin` | Role-protected dashboard and analytics |
-| `/admin/[section]` | Role-protected planned management modules |
+| `/admin/products` | Role-protected product listing and Add product entry point |
+| `/admin/products/new` | Role-protected product draft creation |
+| `/admin/[section]` | Role-protected remaining planned management modules |
 
-The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`, `customers`, `promotions`, `shipping`, `reviews`, `administrators`, `audit`, `reports` and `settings`. Navigation availability does not imply that the module is operational.
+The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`, `customers`, `promotions`, `shipping`, `reviews`, `administrators`, `audit`, `reports` and `settings`. The products route now provides a functional listing and draft creation workflow; navigation availability does not imply that the other modules are operational.
 
 ### Server API routes
 
@@ -283,7 +296,7 @@ The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`
 | `/api/account/orders`, `/api/account/payments` | Owner-authorized history |
 | `/api/admin/session` | Administrator session status |
 
-Dashboard analytics use the authenticated Supabase RPC `admin_dashboard_analytics` on the server, not a separate public analytics API.
+Dashboard analytics and product listing use the authenticated Supabase RPCs `admin_dashboard_analytics` and `admin_list_products` on the server, not separate public analytics or administration listing APIs.
 
 ## Getting Started
 
@@ -412,8 +425,10 @@ Use your established Supabase migration workflow or execute complete migration f
 - `20261217000300_customer_payment_history.sql`
 - `20261217000400_admin_rbac.sql`
 - `20261218000100_admin_dashboard_analytics.sql`
+- `20261218000200_admin_product_listing.sql`
+- `20261218000300_admin_create_product_draft.sql`
 
-These migrations establish customer profiles, catalogue and variants, account shopping, checkout and addresses, delivery, orders, test payments, webhooks, test inventory reservations, receipts, customer history, administrator RBAC and dashboard analytics.
+These migrations establish customer profiles, catalogue and variants, account shopping, checkout and addresses, delivery, orders, test payments, webhooks, test inventory reservations, receipts, customer history, administrator RBAC, dashboard analytics, the administrator product listing and secure product draft creation.
 
 For an existing database, apply **only** migrations not already applied. Never blindly rerun historical migrations on a populated environment. Maintain migration history and back up data before schema changes.
 
@@ -603,6 +618,133 @@ For an installation that has not yet received Phase 7.3:
 - Verify dark/light themes, responsive layout and content-only shimmer; sidebar and header remain persistent.
 - Verify denied customers, limited-role data projections and unchanged customer checkout/order/payment history.
 
+## Phase 7.4.1 — Administrator Product Listing
+
+### Functionality
+
+Open `/admin/products` using an authorized administrator account. The dashboard Products card now links to the implemented catalogue instead of a planned-module placeholder.
+
+- Real development database records, including active, draft and archived products.
+- Catalogue-wide product status counts; filtered result counts are displayed separately.
+- Case-insensitive literal search across name, parent SKU, variant SKU, brand and slug. Search input is limited to 100 characters; wildcard characters are not interpreted as patterns.
+- Automatic search: results update 300 ms after the administrator stops typing. Category, product status, stock, sorting and page-size selections update immediately, with no Apply filters button. All filters stay combined and reset pagination to page one. Clear filters resets the form and results; Refresh list reloads the current results.
+- Inactive categories are labelled hidden. Administrator-facing interface wording is kept clear and avoids unnecessary database terminology.
+- Sort by recent update, creation date, name, minimum effective price or available units. Stable ID tie-breaking prevents overlap between pages with unchanged data.
+- Server-side pagination with 10, 20 or 50 products per page; out-of-range valid pages clamp to the last page. Changing filters resets to the first page.
+- Product photograph/fallback, names/SKUs, brand, category, subcategory, effective price, stock, variant count, publication status and Africa/Lagos update date. Storefront links appear only for published products.
+- Empty results and loading/error states, a manual refresh and content-only skeleton shimmer. Sidebar/header remain mounted on navigation.
+
+### Pricing and inventory semantics
+
+Base products use their own price and inventory. Variant products use active variants only for price range and availability; parent stock is not added. The price range includes all active variants, even variants that are out of stock. A product with no active variants displays no active variant price and zero available units.
+
+Available units subtract unexpired held reservations separately for each SKU, clamped to zero. Product stock state is out of stock when no units are available; low stock when at least one active SKU is at or below the parent low-stock threshold but some units remain available; otherwise in stock. This may classify a product with an unavailable variant as low stock even when another variant has sufficient stock. Stock values for draft or archived products describe inventory, not storefront visibility.
+
+### Authorization and scope
+
+Both `dashboard.read` and `products.manage` are required on the server page and independently in the restricted `admin_list_products` RPC. The existing super administrator, store administrator and product manager roles can access the listing. Other roles and ordinary customers cannot access unpublished catalogue records through this RPC.
+
+The Phase 7.4.1 listing function is read-only, validates input, uses fixed SQL and a pinned search path, and returns only list fields. It introduces no service-role client, direct table grants or storefront RLS changes. Product draft creation is introduced separately in Phase 7.4.2; other mutations remain future phases.
+
+### Installation
+
+1. Confirm Phase 7.3 is working and committed (checkpoint `0b6fc53`), then stop the running server and review the incremental update ZIP.
+2. Extract the new/modified files into the existing NovaMart root. Merge any local CSS or README edits. No route deletions, dependency changes, new credentials, seeds or environment variables are necessary.
+3. In the development Supabase SQL Editor, execute the entire `supabase/migrations/20261218000200_admin_product_listing.sql` file once, after the preceding migrations.
+4. Execute the entire `tests/admin-product-listing.verify.sql` file in the same development database. The read-only verifier checks grants, source counts, price and stock calculations, search, filters, pagination, existing administrator roles and customer denial. It requires one active verified super administrator and one verified ordinary customer. Expect successful completion and a PASS notice where available.
+5. Run these checks from the NovaMart root:
+
+```powershell
+npx next typegen
+node tests/admin-rbac.mock.mjs
+node tests/admin-navigation.mock.mjs
+node tests/admin-loading.mock.mjs
+node tests/admin-analytics.mock.mjs
+node tests/admin-products.mock.mjs
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run dev
+```
+
+### Browser acceptance checklist
+
+- Sign in as the development super administrator and open Products. Verify actual records, summary counts, images/fallbacks, status and variant prices.
+- Type a product name, parent SKU, variant SKU or brand and wait briefly for results without pressing a button. Confirm focus stays in the search field. Select category, product status and stock filters, change sorting and page size, and confirm each applies immediately. Test combining a typed search with a selection, clearing filters, no-match results, and browser back/forward. Refreshing an unchanged list preserves the current page.
+- Change the page size and move between pages. Check previous/next boundaries and URL preservation when returning with the browser back button.
+- Compare available units to development inventory/reservations, including a multi-variant product; do not change inventory in this phase.
+- Confirm collapse state and navigation persist while product content loads, with no fake loading delays or sidebar shimmer. Check mobile horizontal table scroll, keyboard navigation and both themes.
+- Verify an ordinary customer and any unauthorized limited administrator cannot access `/admin/products` directly. If a store administrator or product manager test account exists, verify it can access the listing.
+- Check the dashboard analytics, storefront catalogue, cart, checkout and customer-account routes for regressions.
+
+### Verification status
+
+The initial product listing was owner-confirmed with 21 products in the development database. The subsequent automatic-filter and plain-language update was also confirmed working by the project owner. Phase 7.4.1 is accepted locally; a commit and push of this checkpoint have not yet been confirmed.
+
+The five administrator Node regression files and eight independent checkout/receipt/customer-history regression files passed in the preparation workspace. Full dependency installation and dependency-based regression tests were blocked by an unavailable offline npm package; Next.js compilation, lint, TypeScript, live SQL execution, browser/visual acceptance and actual data comparisons must be verified locally. The update does not perform a GitHub push or change a live database. Only mark the milestone complete and commit it after successful local verification.
+
+## Phase 7.4.2 — Add Products
+
+### Functionality
+
+Open Products in the administrator workspace and select **Add product**, or navigate to `/admin/products/new`.
+
+- Product name, unique product code (SKU), readable web address (slug), optional brand, optional short description and required full description.
+- The web address is suggested from the product name and can be edited. A Use name button restores the suggestion.
+- Select an active category; the optional subcategory list shows only active subcategories belonging to that category and clears when the category changes.
+- Brand suggestions are drawn from existing products; a new brand name can also be typed. Dedicated brand management is a future enhancement; existing catalogue categories and brand inputs are sufficient for the portfolio release.
+- Selling price and optional higher original price are entered in NGN and converted exactly to integer kobo. Prices range from ₦0.01 to ₦21,474,836.47; stock and low-stock alert quantities are nonnegative integers.
+- Save draft creates a base product with no images or options. The administrator sees success feedback and can open the Drafts filter or add another product.
+- Errors are explained beside the relevant fields; input is retained when validation fails. Submitting disables the form while saving, and the database prevents duplicate product codes and web addresses.
+- Responsive, readable form layout, light/dark mode support, keyboard-accessible controls, existing administrator shell and content-only loading skeleton.
+
+The product always starts in the **draft** state. Featured/new-arrival flags and variant mode start false. Draft products are hidden from customers under existing storefront RLS. Editing, product photographs, variants, pricing changes, publication, archival and stock adjustment continue in later milestones; no inactive feature buttons are presented.
+
+### Authorization and validation
+
+The server route, server action and restricted database functions all require both `dashboard.read` and `products.manage`. Existing verified Super Administrator, Store Administrator and Product Manager accounts have the necessary permissions; ordinary customers and other limited roles do not.
+
+The read-only function `admin_product_form_options()` returns only active categories, matching active subcategories and up to 200 existing brand suggestions. The write function `admin_create_product_draft(...)` accepts only validated draft fields, enforces category membership, requires positive integer kobo prices and a higher optional original price, normalizes the SKU/slug and checks existing product and variant codes case-insensitively. An advisory transaction lock serializes concurrent creation of the same normalized SKU, and the existing unique product constraints enforce SKU/slug uniqueness. Future SKU write functions must follow the same lock convention; privileged database operators should not bypass the validation.
+
+The function inserts a draft with fixed NGN currency and records an audit event `product_draft_created:<product UUID>` with the verified actor in the same transaction. It uses the signed-in user's session, not a service-role client. No direct table write grants, storefront RLS changes or public listing modifications are introduced.
+
+### Installation and verification
+
+1. Confirm the Phase 7.4.1 automatic-filter update is working, then save a Git checkpoint before extracting the new update archive. Stop the running server.
+2. Extract the update's new and changed files into the existing project root. There are no dependency, environment, seed or route-removal changes. The portfolio-roadmap edition also updates the planned module labels to match Phases 8 and 9, without changing administrator permissions or existing product creation functionality.
+3. If not already applied, execute the complete contents of `supabase/migrations/20261218000300_admin_create_product_draft.sql` in the development Supabase SQL Editor, after the previously applied migrations. If already applied successfully, skip this migration and run the verification below.
+4. Execute the complete contents of `tests/admin-product-create.verify.sql` in the same development SQL Editor as an operator with permission to test existing roles. The verifier requires an active category, verified ordinary customer and verified active super administrator. It creates temporary verification drafts inside an explicit transaction, checks exact values, duplicate code/address protection, invalid categories, existing role access, audit events and storefront isolation, and ends with ROLLBACK. All verification product and audit rows are rolled back; identity sequence gaps are possible. If a statement raises an error, run ROLLBACK before retrying. Never execute only the creation portions of the test file.
+5. Run the local verification commands:
+
+```powershell
+npx next typegen
+node tests/admin-rbac.mock.mjs
+node tests/admin-navigation.mock.mjs
+node tests/admin-loading.mock.mjs
+node tests/admin-analytics.mock.mjs
+node tests/admin-products.mock.mjs
+node tests/admin-product-create.mock.mjs
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run dev
+```
+
+### Browser acceptance checklist
+
+- Open Products and select Add product. The sidebar and header remain stable; the loading skeleton affects page content only.
+- Type a name and confirm the suggested web address; edit it manually, then use Use name to reset it.
+- Select categories and verify that the subcategory options update and a previous subcategory is cleared.
+- Complete a development-only example using an unused product code and valid price/stock. Save the draft. Confirm the success message, select View drafts, and find the product by its name/code.
+- Attempt the same SKU on a different web address and the same web address with a different code. Both must be rejected without another product being created. Test original price below selling price, a negative quantity and required inputs.
+- Confirm the saved draft is absent from the customer storefront and its direct public product URL. Confirm that a customer and unauthorized limited roles cannot access the Add product route or create an administrator draft.
+- Check Cancel, Add another product, keyboard navigation, mobile widths, dark mode, existing automatic filters and product listing.
+- Only commit the Phase 7.4.2 change after the database verifier, application checks and browser acceptance pass. Do not publish a development test product.
+
+### Verification status
+
+The six administrator Node regression files passed in the preparation workspace. A PostgreSQL/Supabase instance and the complete Next.js dependency set are unavailable there, so live SQL execution, full lint/compilation and actual browser checks remain pending on the owner's computer. No GitHub push or live database mutation was performed in preparation.
+
 ## Code Quality and Quality Assurance
 
 ### Standard checks
@@ -631,9 +773,10 @@ node tests/admin-rbac.mock.mjs
 node tests/admin-navigation.mock.mjs
 node tests/admin-loading.mock.mjs
 node tests/admin-analytics.mock.mjs
+node tests/admin-products.mock.mjs
 ```
 
-The tests cover role validation, customer denial, wildcard isolation, navigation guards, persistent workspace structure, accessible page-only loading, permission projections, invalid analytics responses, supported ranges, exact money handling, zero states and chart grouping.
+The tests cover role validation, customer denial, wildcard isolation, navigation guards, persistent workspace structure, accessible page-only loading, permission projections, invalid analytics responses, supported ranges, exact money handling, zero states, chart grouping, product listing query validation and pagination.
 
 Additional shopping, checkout, receipt, inventory and customer history mocked regression tests are located under `tests/`. SQL schema and security verification scripts use the `.verify.sql` suffix. Run applicable scripts against the isolated development database, review prerequisites and results, and use ordinary authenticated sessions for ownership/RLS checks rather than privileged service-role clients.
 
@@ -653,7 +796,7 @@ Additional shopping, checkout, receipt, inventory and customer history mocked re
 | Dashboard database data | Owner-confirmed via browser |
 | 7-, 30- and 90-day filters | Owner-confirmed |
 | Persistent administrator sidebar and loading | Owner-confirmed working |
-| Full production security and deployment review | Pending |
+| Portfolio deployment security review | Pending |
 
 The earlier profile isolation script passed its tested owner-read/update, denied cross-profile and anonymous permission checks. Isolated tests and successful builds are not a comprehensive authorization audit or evidence of production readiness.
 
@@ -690,8 +833,8 @@ These are responsive testing targets, not a claim that every current page has be
 
 | Branch | Purpose |
 |---|---|
-| `main` | Approved stable production releases |
-| `staging` | Pre-production testing |
+| `main` | Approved stable portfolio demo releases |
+| `staging` | Pre-deployment testing |
 | `dev` | Development integration |
 | `feature/*` | Individual features |
 | `fix/*` | Corrective changes |
@@ -705,9 +848,9 @@ feature/* or fix/* → dev → staging → main
 3. Update this README, review the exact changed files and verify secrets are excluded.
 4. Commit and push the feature branch after appropriate verification.
 5. Merge through reviewed GitHub pull requests into `dev`, then into `staging`.
-6. Verify staging before promoting an approved production release to `main`.
+6. Verify staging before promoting an approved portfolio demo release to `main`.
 
-Phases 5 and 6 have been developed and integrated through the customer checkout/history work. The administrator Phase 7.3 checkpoint is locally verified; commit/push and integration of the latest changes are not yet recorded as completed.
+Phases 5 and 6 have been developed and integrated through the customer checkout/history work. The administrator Phase 7.3 checkpoint is locally verified, committed and pushed at `0b6fc53`. Phase 7.4.1 product listing and automatic filters are owner-confirmed; commit/push of that checkpoint has not yet been confirmed. Phase 7.4.2 awaits local database and application validation; administrator branch integration remains pending.
 
 ### Commit conventions
 
@@ -737,15 +880,15 @@ Use `git status`, `git diff --cached --stat` and `git diff --cached --check` bef
 - Role-projected dashboard queries with least-privilege access and sign-in audit events.
 - Environment-specific configuration; secrets stay in private local or hosting configuration.
 
-### Remaining production security work
+### Remaining portfolio deployment security work
 
 - Enforce administrator MFA and private controlled administrator mailboxes; review account provisioning, deactivation and privilege changes.
-- Expand administrator audit logging to future management mutations, with appropriate retention and access controls.
+- Expand administrator audit logging to in-scope product and order mutations, with appropriate retention and access controls.
 - Verify sensitive request, server-action and provider logging so credentials, recovery links and tokens cannot leak.
 - Review rate limits, session expiry, secure cookies, redirects, recovery replay, request origin and actual reverse-proxy behavior.
 - Perform end-to-end cross-account and cross-role authorization testing, including direct server and database requests.
-- Verify payment failure, retry, idempotency, queue and concurrency scenarios before any live-money enablement; design refund and reconciliation workflows separately.
-- Use HTTPS, environment isolation, authenticated email domains, backups, monitoring, dependency reviews and production incident procedures.
+- Verify test payment failure, retry, idempotency, webhook replay and concurrency scenarios; keep live-money processing disabled.
+- Use HTTPS, isolated demo data, protected environment variables, safe test email settings, backups, basic monitoring and dependency reviews. Do not publish privileged credentials or real customer data.
 - Complete security, accessibility, performance and deployment verification before launch.
 
 Successful builds, hidden links and client-side validation are not security boundaries. Use test data and controlled accounts throughout development. Do not commit secrets, private customer records or administrator identity details.
@@ -760,7 +903,7 @@ Successful builds, hidden links and client-side validation are not security boun
 - [x] Brevo SMTP, email confirmation, resend and password recovery.
 - [x] Protected account dashboard, profile editing and sign-out.
 - [x] Core build verification and development/staging integration.
-- [ ] Comprehensive session, responsive and cross-customer security review (Phase 8).
+- [ ] Comprehensive session, responsive and cross-customer security review (Phase 9).
 
 ### Phase 4 — Catalogue and shopping
 
@@ -775,15 +918,19 @@ Successful builds, hidden links and client-side validation are not security boun
 - [x] Guest and registered-customer checkout, address management and delivery fees.
 - [x] Server-side order creation, totals and payment initialization.
 - [x] Paystack test verification, signed webhooks and payment records.
-- [x] Development inventory reservations, expiry/recovery, confirmation and test receipts.
-- [ ] Comprehensive production payment/security validation and live-money configuration.
+- [x] Development inventory reservations, expiry and recovery.
+- [ ] Comprehensive test-mode payment and security validation (Phase 9).
+
+### Phase 5.9 — Order confirmation and receipts
+
+- [x] Professional confirmation and authorized receipts for test orders.
+- [x] Optional allowlisted test order-confirmation email worker.
 
 ### Phase 6 — Customer order management
 
 - [x] Customer dashboard, account order details/history and payment history.
 - [x] Re-buy workflow and authorized receipt access.
-- [x] Optional allowlisted test order-confirmation email worker.
-- [ ] Live fulfilment/delivery tracking and production notification workflows.
+- [ ] Customer-facing fulfilment and delivery tracking (Phase 8).
 
 ### Phase 7 — Administrator dashboard
 
@@ -791,38 +938,35 @@ Successful builds, hidden links and client-side validation are not security boun
 - [x] 7.2 Professional administrator portal and workspace UI.
 - [x] 7.2.1–7.2.2 Accessible page-content skeletons and persistent sidebar/header.
 - [x] 7.3 Database-backed dashboard analytics and KPIs.
-- [ ] 7.4.1 Product listing, search, filtering and pagination — **next milestone**.
-- [ ] 7.4.2 Create products.
+- [x] 7.4.1 Product listing, automatic search, filtering and pagination — owner-confirmed.
+- [ ] 7.4.2 Create products — draft creation prepared, awaiting local verification.
 - [ ] 7.4.3 Edit product information.
 - [ ] 7.4.4 Product image management.
 - [ ] 7.4.5 Variants and pricing.
 - [ ] 7.4.6 Activation, draft and archive workflows.
 - [ ] 7.4.7 Product management security and regression verification.
-- [ ] 7.5 Categories and brands.
-- [ ] 7.6 Inventory management.
-- [ ] 7.7 Order management and fulfilment.
-- [ ] 7.8 Payments and refunds management.
-- [ ] 7.9 Customer management.
-- [ ] 7.10 Promotions and coupons.
-- [ ] 7.11 Shipping and delivery management.
-- [ ] 7.12 Reviews and ratings moderation.
-- [ ] 7.13 Administrator and role management.
-- [ ] 7.14 Comprehensive audit logs.
-- [ ] 7.15 Reports and authorized exports.
-- [ ] 7.16 Store settings.
-- [ ] 7.17 Administrator security hardening and regression testing.
+Phase 7.4.2 is the current milestone; complete local verification before continuing to 7.4.3. The remaining product management work should keep permissions, audit records, storefront visibility and available stock consistent.
 
-The subdivisions of Phase 7.4 and later are the proposed implementation sequence; adjust scope as each feature is designed and validated.
+### Phase 8 — Order fulfilment and delivery management
 
-### Phase 8 — Security, testing and deployment
+- [ ] 8.1 Administrator order list, search, filters and order details.
+- [ ] 8.2 Controlled order status changes with permission checks and audit history.
+- [ ] 8.3 Fulfilment workflow, simulated shipment and delivery status updates.
+- [ ] 8.4 Customer-facing order tracking and status timeline tied to the same order.
+- [ ] 8.5 Inventory consistency and regression tests for reservations, confirmed orders, cancellation and fulfilment; prevent double stock deductions.
 
-- [ ] Comprehensive application and authorization testing, including database, payment and concurrency checks.
-- [ ] Accessible responsive interface and performance review.
-- [ ] Production environment setup, secrets, HTTPS and authenticated email domains.
-- [ ] Database backups, monitoring and operational readiness.
-- [ ] Approved live payment setup and end-to-end production verification.
-- [ ] Vercel deployment and post-deployment verification.
-- [ ] Final project documentation and release checklist.
+Use simulated delivery events and test orders only. Real dispatch, carrier integration and production notifications are not required for the portfolio release.
+
+### Phase 9 — Security, test payment readiness and portfolio deployment
+
+- [ ] 9.1 Security review: RLS, cross-account and cross-role isolation, server action/RPC authorization, protected administrator access, audit events, rate limits, secrets and dependency checks.
+- [ ] 9.2 End-to-end test-mode checkout, payment callback, signed webhook, retry/idempotency, inventory, receipt and order-tracking verification.
+- [ ] 9.3 Responsive layout, accessibility, loading/error states, performance and regression testing.
+- [ ] 9.4 Prepare an isolated demo database with sample products and orders, HTTPS, private environment configuration, appropriate email settings and basic monitoring. Keep Paystack test mode; do not expose administrator credentials or real customer data.
+- [ ] 9.5 Review feature branch integration into dev/staging/main, finalize README with setup steps, architecture, screenshots, limitations and a recruiter-friendly walkthrough.
+- [ ] 9.6 Deploy the portfolio demo to Vercel, configure intended callback URLs and test webhooks, run post-deployment smoke tests and add the verified demo URL to GitHub.
+
+Deployment is gated on successful security and functional verification. The public demo is not a production-ready commercial platform and must not accept live payments or ship actual goods.
 
 ## Demonstration Products
 
@@ -830,7 +974,15 @@ The landing page and database catalogue use illustrative product images, descrip
 
 ## Future Scalability
 
-Potential extensions include advanced recommendations, personalized shopping, additional payment and delivery integrations, improved caching, background processing, and richer management capabilities. Separate backend services should be introduced only when technical or business needs justify them.
+The following standalone administration modules and commercial capabilities are optional future enhancements, not blockers for Phase 9:
+
+- Dedicated categories and brands management, advanced inventory controls and bulk adjustments.
+- Payment reconciliation and refunds, advanced customer management, promotions and coupons, and reviews moderation.
+- Administrator and role management UI, audit log viewer, reports/exports and store settings.
+- Real shipping carrier integrations, real-money payments, production notifications and commercial operations (only after a separate readiness review).
+- Advanced recommendations, personalized shopping, caching and background processing.
+
+The administrator navigation retains protected placeholders for future features. They are not implemented management screens. Basic inventory consistency, order management and simulated shipping remain part of Phase 8. Separate backend services should be introduced only when technical or business needs justify them.
 
 ## Repository
 
