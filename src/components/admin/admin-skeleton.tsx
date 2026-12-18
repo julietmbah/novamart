@@ -1,7 +1,7 @@
 type AdminSkeletonProps = { variant?: "dashboard" | "module" };
 
 const metricCards = Array.from({ length: 4 }, (_, index) => index);
-const moduleCards = Array.from({ length: 6 }, (_, index) => index);
+const chartRows = Array.from({ length: 5 }, (_, index) => index);
 
 /** Page-only loading placeholders: no sidebar, header, identity or actionable links. */
 export default function AdminSkeleton({ variant = "dashboard" }: AdminSkeletonProps) {
@@ -15,7 +15,7 @@ export default function AdminSkeleton({ variant = "dashboard" }: AdminSkeletonPr
         </div>
         {variant === "dashboard" ? (
           <>
-            <div className="nmc-skeleton nmad-skeleton-banner" />
+            <div className="nmc-skeleton nmad-skeleton-analytics-notice" />
             <div className="nmad-section">
               <div className="nmc-skeleton nmad-skeleton-section-title" />
               <div className="nmad-metrics">
@@ -31,22 +31,19 @@ export default function AdminSkeleton({ variant = "dashboard" }: AdminSkeletonPr
                 ))}
               </div>
             </div>
-            <div className="nmad-panels">
-              <div className="nmad-panel">
-                <div className="nmc-skeleton nmad-skeleton-section-title" />
-                <div className="nmad-module-grid">
-                  {moduleCards.map(index => <div key={index} className="nmc-skeleton nmad-skeleton-module" />)}
-                </div>
-              </div>
-              <div className="nmad-panel nmad-skeleton-access">
-                <div className="nmc-skeleton nmad-skeleton-section-title" />
-                {Array.from({ length: 3 }, (_, index) => (
-                  <div key={index} className="nmad-skeleton-detail">
-                    <div className="nmc-skeleton nmad-skeleton-small" />
-                    <div className="nmc-skeleton nmad-skeleton-line" />
+            <div className="nmad-analytics-grid nmad-skeleton-analytics-grid">
+              {[0, 1].map(index => (
+                <div className="nmad-panel" key={index}>
+                  <div className="nmc-skeleton nmad-skeleton-section-title" />
+                  <div className="nmad-skeleton-chart">
+                    {chartRows.map(row => <div className="nmc-skeleton nmad-skeleton-chart-line" key={row} />)}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
+            </div>
+            <div className="nmad-panel nmad-skeleton-inventory">
+              <div className="nmc-skeleton nmad-skeleton-section-title" />
+              {chartRows.slice(0, 3).map(row => <div className="nmc-skeleton nmad-skeleton-module" key={row} />)}
             </div>
           </>
         ) : (

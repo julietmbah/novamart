@@ -2,164 +2,200 @@
 
 ### Shop Smarter. Live Better.
 
-NovaMart is a mobile-first, full-stack e-commerce portfolio project that combines a premium shopping experience with a secure, maintainable application architecture. Version 1 is a single-vendor store designed to grow into a real commercial platform.
+NovaMart is a mobile-first, full-stack e-commerce portfolio project combining a premium shopping experience with a secure, maintainable application architecture. Version 1 is a single-vendor store designed to grow into a real commercial platform.
 
 ## Project Status
 
-NovaMart is under active development. Phase 4 is on `feature/product-catalogue`. Phase 3 was reported merged into dev and staging; Phase 4 awaits integration testing and pull requests.
+**Last updated: 18 December 2026**
+
+NovaMart is under active development. The customer storefront, authentication, database-backed shopping, test checkout, customer order/payment history and administrator dashboard are implemented. Phase 7.3 (Administrator Dashboard Analytics and KPIs) has passed local verification and is ready for commit on `feature/admin-auth-rbac`. The administrator feature branch still requires reviewed integration into `dev` and `staging`.
 
 | Phase | Description | Status |
 |---|---|---|
-| Phase 1 | Project Foundation | Completed |
-| Phase 2 | Authentication UI | Completed — integrated into staging |
-| Phase 3 | Database and Real Authentication | Completed — reported integrated into dev and staging |
-| Phase 4 | Product Catalogue and Shopping Cart | Implemented; live verification pending |
-| Phase 5 | Checkout and Payment Integration | Planned |
-| Phase 6 | Customer Order Management | Planned |
-| Phase 7 | Administrator Dashboard | Planned |
-| Phase 8 | Security, Testing and Deployment | Planned |
+| 1 | Project foundation | Completed |
+| 2 | Authentication UI | Completed |
+| 3 | Database and real authentication | Implemented and integrated |
+| 4 | Product catalogue and shopping cart | Implemented and integrated |
+| 5 | Checkout and payment integration | Implemented — Paystack test mode only |
+| 6 | Customer order and payment history | Implemented |
+| 7.1 | Administrator authentication and RBAC | Implemented |
+| 7.2 | Administrator portal and dashboard UI | Implemented |
+| 7.2.1–7.2.2 | Loading states and persistent administrator workspace | Implemented |
+| 7.3 | Administrator dashboard analytics and KPIs | Implemented — locally verified |
+| 7.4–7.17 | Administrator management modules and hardening | Planned |
+| 8 | Production security, testing and deployment | Planned |
+
+**Current development branch:** `feature/admin-auth-rbac`.
+
+**Next milestone:** Phase 7.4.1 — administrator product listing, search, filters and pagination.
+
+Payments, inventory processing and sales figures currently support development/test workflows. No live payment launch, production readiness or complete security audit is claimed.
+
+## Table of Contents
+
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Brand Identity](#brand-identity)
+- [Application Routes](#application-routes)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Database and Authentication Setup](#database-and-authentication-setup)
+- [Customer Shopping and Account Integration](#customer-shopping-and-account-integration)
+- [Checkout and Payments](#checkout-and-payments)
+- [Administrator Portal](#administrator-portal)
+- [Phase 7.3 — Dashboard Analytics and KPIs](#phase-73--dashboard-analytics-and-kpis)
+- [Code Quality and Quality Assurance](#code-quality-and-quality-assurance)
+- [Git Branch Strategy](#git-branch-strategy)
+- [Security](#security)
+- [Development Roadmap](#development-roadmap)
+- [Demonstration Products](#demonstration-products)
+- [Future Scalability](#future-scalability)
 
 ## Features
 
-### Implemented
+### Storefront and shared interface
 
-**Storefront and shared interface**
-
-- Responsive public landing page with animated hero carousel.
-- Shared navbar, mobile navigation and custom favicon.
-- Demonstration product search, category filters, price sorting and product previews.
-- Responsive category and product cards with realistic photographs and image fallbacks.
-- Persistent light and dark themes, accessible controls and reusable UI components.
+- Responsive public landing page, animated hero carousel, shared navbar, mobile navigation and custom favicon.
+- Database-backed product catalogue, search, filtering, sorting, pagination and individual product details.
+- Product and category cards with realistic photographs, image fallbacks, product variants and stock availability.
+- Responsive light/dark themes, persistent theme preference, accessible controls and reusable components.
 - Centralized custom styling in `src/app/globals.css` alongside Tailwind CSS.
 
-**Customer authentication and account management**
+### Customer authentication and account management
 
-- Responsive registration, sign-in, password recovery and reset forms.
-- Reusable authentication layouts, password visibility controls and friendly validation feedback.
-- Supabase Auth registration and sign-in with real customer accounts.
-- Automatic PostgreSQL customer profile creation.
-- Branded confirmation and password recovery emails delivered through Brevo SMTP.
-- Email verification and resend-verification functionality.
-- Cookie-based session management and session-refresh proxy.
-- Server-side Zod validation, protected account routes and authentication-aware navigation.
-- Professional customer account/profile dashboard.
-- Editable name and phone number, verified email indicator and password recovery access.
-- Sign-out, actual request loading states and success/error feedback.
-- Profile-level Row Level Security (RLS) and restricted database permissions.
+- Real Supabase Auth registration, email confirmation, resend confirmation, login, password recovery and reset.
+- Branded authentication emails delivered through Brevo SMTP.
+- Automatic PostgreSQL customer profile creation with restricted permissions and Row Level Security (RLS).
+- Cookie-based sessions, session-refresh proxy, server-side Zod validation and protected account routes.
+- Professional account dashboard, editable name and phone, verified read-only email, password visibility controls, authentication-aware navigation and sign-out.
+- Guest and signed-in carts, account cart synchronization, account wishlist and server-calculated price/stock quotes.
+- Protected order history and payment history, order details and re-buy workflow.
 
-### Upcoming Features
+### Checkout and payments
 
-- Guest shopping and guest or registered-customer checkout.
-- Delivery addresses and order summaries.
-- Secure Paystack payments, server-side verification and webhooks.
-- Customer order history, order tracking and payment history.
-- Protected administrator dashboard, product and order management, inventory and analytics.
-- Production security review and deployment.
+- Guest and registered-customer checkout, delivery information, saved addresses and delivery options.
+- Server-calculated order totals and delivery fees, order creation and payment status handling.
+- Paystack test-mode initialization, server-side verification and signed webhook processing.
+- Stock reservations, expiry and recovery handling, verified test inventory finalization and duplicate-processing protections.
+- Test order confirmation and receipts, with an optional explicitly allowlisted test receipt email worker.
+
+### Administration
+
+- Separate administrator sign-in, access-denied experience and role-protected workspace.
+- Seven database-backed administrator roles, permission-filtered navigation and server-enforced route authorization.
+- Responsive dashboard with collapsible desktop sidebar, mobile drawer, profile menu and theme controls.
+- Persistent navigation and content-only skeleton shimmer during requests.
+- Real database-derived KPIs, sales and order charts, stock alerts, recent orders and test transactions.
+- 7-, 30- and 90-day reporting filters, manual refresh and permission-specific data visibility.
+- Navigation and protected placeholder pages for future management modules; CRUD operations for those modules are not yet implemented.
 
 ## Technology Stack
 
-| Technology | Purpose | Status |
-|---|---|---|
-| Next.js App Router | Full-stack framework | Integrated |
-| React | User interface | Integrated |
-| TypeScript | Type safety | Integrated |
-| Tailwind CSS | Responsive styling | Integrated |
-| CSS variables and globals.css | Centralized design system | Integrated |
-| Lucide React | Icons | Integrated |
-| Manrope | Heading typography | Integrated |
-| Inter | Body typography | Integrated |
-| Supabase | Database and authentication | Integrated |
-| PostgreSQL | Relational database | Integrated |
-| Zod | Schema and input validation | Integrated |
-| Brevo | Transactional email delivery | Integrated |
-| Paystack | Payment processing | Planned |
-| Vercel | Production deployment | Planned |
-| Git and GitHub | Version control | Integrated |
-| npm | Package management | Integrated |
+| Technology | Purpose |
+|---|---|
+| Next.js App Router 16.4.6 | Full-stack framework, routing and server rendering |
+| React 19.3 | User interface |
+| TypeScript | Type safety |
+| Tailwind CSS 4 and CSS variables | Responsive design system |
+| Lucide React | Icons |
+| Manrope and Inter | Heading and body typography |
+| Supabase Auth and PostgreSQL | Authentication, relational database, RLS and RPCs |
+| Zod | Schema and input validation |
+| Brevo | Authentication email via custom SMTP |
+| Paystack | Payment processing — test mode only |
+| Resend | Optional allowlisted test order-confirmation email worker |
+| Vercel | Planned production hosting |
+| Git, GitHub and npm | Version control and package management |
 
 ## Architecture
 
-NovaMart uses a modular monolith built on the Next.js App Router. UI components, server actions, route handlers, authentication utilities and database access are kept in clearly defined modules within one application. Supabase provides hosted PostgreSQL and authentication services.
+NovaMart uses a modular monolith built on the Next.js App Router. UI components, server actions, route handlers, validation, authorization and database access are separated into typed modules. Supabase provides hosted PostgreSQL and authentication.
 
 ### Architectural Principles
 
-- Separate presentation, validation, authentication and data access responsibilities.
-- Prefer reusable, typed components and framework-native capabilities.
-- Authorize protected operations on the server and enforce database isolation with RLS.
-- Provide consistent, accessible and responsive UI feedback.
-- Keep credentials and privileged operations outside client bundles.
+- Prefer reusable typed components and framework-native capabilities.
+- Authorize protected operations on the server and enforce database isolation with RLS and restricted RPCs.
+- Compute prices, stock availability, delivery fees and payment status on the server; do not trust client-supplied amounts or permissions.
+- Separate client-safe configuration from privileged server-only operations.
+- Provide consistent, accessible and responsive loading, success, empty and error states.
 - Design for gradual expansion and measurable performance improvements.
 
 ### Current Application Structure
 
 ```text
 novamart/
-├── public/
-│   └── images/
+├── public/images/
+├── scripts/
+│   ├── reconcile-test-payments.mjs
+│   └── send-test-order-confirmation-emails.mjs
 ├── src/
 │   ├── app/
 │   │   ├── account/
-│   │   │   └── page.tsx
-│   │   ├── api/auth/status/
-│   │   │   └── route.ts
+│   │   │   ├── page.tsx
+│   │   │   ├── orders/
+│   │   │   └── payments/
+│   │   ├── admin/
+│   │   │   ├── (workspace)/
+│   │   │   │   ├── layout.tsx
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── [section]/
+│   │   │   ├── login/
+│   │   │   └── access-denied/
+│   │   ├── api/
+│   │   │   ├── account/
+│   │   │   ├── admin/
+│   │   │   ├── auth/
+│   │   │   ├── cart/
+│   │   │   ├── catalogue/
+│   │   │   ├── checkout/
+│   │   │   ├── shopping/
+│   │   │   └── webhooks/paystack/
 │   │   ├── auth/
-│   │   │   ├── confirm/route.ts
-│   │   │   ├── recovery/
-│   │   │   │   ├── route.ts
-│   │   │   │   └── failed/page.tsx
-│   │   │   ├── verified/page.tsx
-│   │   │   └── verification-failed/page.tsx
-│   │   ├── forgot-password/page.tsx
-│   │   ├── login/page.tsx
-│   │   ├── register/page.tsx
-│   │   ├── resend-verification/page.tsx
-│   │   ├── reset-password/page.tsx
+│   │   ├── cart/
+│   │   ├── checkout/
+│   │   ├── products/
+│   │   │   └── [slug]/
+│   │   ├── wishlist/
+│   │   ├── login/
+│   │   ├── register/
+│   │   ├── forgot-password/
+│   │   ├── reset-password/
+│   │   ├── resend-verification/
 │   │   ├── globals.css
 │   │   ├── layout.tsx
 │   │   └── page.tsx
 │   ├── components/
+│   │   ├── account/
+│   │   ├── admin/
 │   │   ├── auth/
-│   │   │   ├── auth-layout.tsx
-│   │   │   ├── auth-product-image.tsx
-│   │   │   ├── forgot-password-form.tsx
-│   │   │   ├── login-form.tsx
-│   │   │   ├── password-input.tsx
-│   │   │   ├── profile-form.tsx
-│   │   │   ├── register-form.tsx
-│   │   │   ├── resend-confirmation-form.tsx
-│   │   │   ├── reset-password-form.tsx
-│   │   │   ├── sign-out-button.tsx
-│   │   │   └── use-navbar-auth.ts
-│   │   ├── navbar.tsx
-│   │   ├── storefront.tsx
-│   │   └── theme-toggle.tsx
+│   │   ├── cart/
+│   │   ├── catalogue/
+│   │   ├── checkout/
+│   │   ├── ui/
+│   │   └── wishlist/
 │   ├── lib/
+│   │   ├── admin/
 │   │   ├── auth/
-│   │   │   ├── account-actions.ts
-│   │   │   ├── profile-schema.ts
-│   │   │   ├── register-action.ts
-│   │   │   ├── register-schema.ts
-│   │   │   ├── session-actions.ts
-│   │   │   └── session-schema.ts
+│   │   ├── cart/
+│   │   ├── catalogue/
+│   │   ├── checkout/
+│   │   ├── shopping/
 │   │   └── supabase/
-│   │       ├── client.ts
-│   │       ├── server.ts
-│   │       └── proxy.ts
 │   └── proxy.ts
 ├── supabase/
-│   └── migrations/
-│       └── 20261129000100_create_customer_profiles.sql
-├── .env.example
+│   ├── migrations/
+│   └── seeds/
+├── tests/
 ├── .gitignore
 ├── next.config.ts
-├── postcss.config.mjs
 ├── package.json
 ├── package-lock.json
-├── README.md
-└── tsconfig.json
+├── tsconfig.json
+└── README.md
 ```
 
-This tree highlights the primary files rather than every file in the local repository. The production build also reports `/auth/reset-password`; `/reset-password` is the intended customer-facing reset route.
+The tree highlights the main modules, not every source file. The `(workspace)` route group does not change the published administrator URLs. Do not create duplicate administrator page files outside that route group.
 
 ## Brand Identity
 
@@ -188,510 +224,220 @@ NovaMart uses a premium Ocean Teal, Warm Ivory, Charcoal, Seafoam and Soft Coral
 ### Design Principles
 
 - Professional, mobile-first layouts with comfortable spacing and readable typography.
-- Consistent branding across public, authentication, account and future shopping pages.
+- Consistent branding across public, authentication, shopping, account and administrator pages.
 - Realistic photographs, smooth transitions and restrained animations.
 - Accessible focus states and touch-friendly controls.
-- Actual loading spinners or skeletons during pending operations, with understandable error messages.
+- Actual loading spinners or skeleton shimmer during pending operations, with understandable error messages. The administrator sidebar and header must remain visible and stable; only page content shimmers. Avoid artificial loading delays and decorative ellipses or unnecessary truncation of UI text.
 - Shared design tokens and custom CSS in `src/app/globals.css`; no separate page-specific custom stylesheets.
 
 ## Application Routes
 
-| Route | Description | Status |
-|---|---|---|
-| `/` | Public landing page | Implemented |
-| `/register` | Customer registration | Implemented |
-| `/login` | Customer sign-in | Implemented |
-| `/forgot-password` | Request password recovery | Implemented |
-| `/reset-password` | Set a new password | Implemented |
-| `/resend-verification` | Resend account confirmation | Implemented |
-| `/auth/confirm` | Email confirmation handler | Implemented |
-| `/auth/verified` | Verification result | Implemented |
-| `/auth/verification-failed` | Verification failure screen | Implemented |
-| `/auth/recovery` | Recovery link handler | Implemented |
-| `/auth/recovery/failed` | Recovery failure screen | Implemented |
-| `/account` | Protected account/profile dashboard | Implemented |
-| `/api/auth/status` | Authentication status endpoint | Implemented |
-| `/products` | Main shopping experience and catalogue | Phase 4 |
-| `/categories` | Product categories | Phase 4 |
-| `/products/[slug]` | Individual product details | Phase 4 |
-| `/cart` | Shopping cart | Phase 4 |
-| `/wishlist` | Customer wishlist | Phase 4 |
-| `/checkout` | Checkout and payment | Phase 5 |
-| `/account/orders` | Customer order history | Phase 6 |
-| `/account/addresses` | Delivery address management | Phase 6 |
+### Customer and public pages
 
-### Customer Navigation
+| Route | Purpose |
+|---|---|
+| `/` | Landing page |
+| `/products` | Main shopping catalogue |
+| `/products/[slug]` | Product details and variant selection |
+| `/cart` | Shopping cart |
+| `/wishlist` | Signed-in customer wishlist |
+| `/checkout` | Guest or registered-customer checkout |
+| `/checkout/payment` | Payment callback, status and receipt flow |
+| `/register`, `/login` | Customer registration and login |
+| `/forgot-password`, `/reset-password` | Account recovery |
+| `/resend-verification` | Resend email confirmation |
+| `/auth/confirm`, `/auth/verified`, `/auth/verification-failed` | Verification handlers and results |
+| `/auth/recovery`, `/auth/recovery/failed`, `/auth/reset-password` | Recovery handlers and reset flow |
+| `/account` | Protected customer account/profile |
+| `/account/orders` | Protected customer order history |
+| `/account/payments` | Protected customer payment history |
 
-Current flow:
+The customer-facing reset entry point is `/reset-password`. Successful ordinary customer sign-in defaults to `/products`; supported return paths must be validated as safe internal destinations. Guests can browse, add products to the cart and use guest checkout.
 
-```text
-Register → Verify email → Sign in → /account
-```
+### Administrator pages
 
-Planned Phase 4 flow:
+| Route | Purpose |
+|---|---|
+| `/admin/login` | Administrator sign-in |
+| `/admin/access-denied` | Unauthorized access feedback |
+| `/admin` | Role-protected dashboard and analytics |
+| `/admin/[section]` | Role-protected planned management modules |
 
-```text
-Register → Verify email → Sign in → /products
-                                       ├── Product details
-                                       ├── Shopping cart
-                                       ├── Wishlist
-                                       └── My account (/account)
-```
+The module slugs are `products`, `categories`, `inventory`, `orders`, `payments`, `customers`, `promotions`, `shipping`, `reviews`, `administrators`, `audit`, `reports` and `settings`. Navigation availability does not imply that the module is operational.
 
-The account/profile dashboard is for personal information and security, not the primary shopping interface. Once `/products` exists, the dashboard's shopping links will lead there, and sign-in will default to the shopping page. Future return destinations, including checkout, must be validated as safe internal paths. Guests will also be able to browse and shop.
+### Server API routes
 
-## Phase 2 — Authentication UI
+| Endpoint | Responsibility |
+|---|---|
+| `/api/auth/status` | Customer authentication status |
+| `/api/shopping` | Account cart and wishlist |
+| `/api/cart/quote` | Authoritative cart pricing and availability |
+| `/api/catalogue/availability` | Catalogue availability |
+| `/api/checkout/customer` | Checkout customer details |
+| `/api/checkout/shipping` | Delivery options and fees |
+| `/api/checkout/orders` | Order preparation |
+| `/api/checkout/payment/start` | Test payment initialization |
+| `/api/checkout/payment/verify` | Server-side test payment verification |
+| `/api/checkout/receipt` | Authorized test receipt |
+| `/api/webhooks/paystack` | Signed test payment events |
+| `/api/account/orders`, `/api/account/payments` | Owner-authorized history |
+| `/api/admin/session` | Administrator session status |
 
-Phase 2 established the responsive authentication interface and shared navigation. The forms are now connected to real authentication through Phase 3.
-
-### Implemented Authentication Features
-
-- Shared navbar and authentication layout.
-- Registration, login and forgot-password forms.
-- Reusable password input with visibility toggle.
-- Email and password validation and matching password confirmation.
-- Clear field errors and accessible form controls.
-- Distinct professional authentication photographs.
-- Responsive layouts and persistent theme preferences.
-
-### Registration Interface
-
-Collects full name, email address, password and password confirmation. The form validates input, creates a real account and informs the customer that verification is required.
-
-### Sign-in Interface
-
-Accepts email and password, supports password visibility and links to registration, recovery and verification resend. Successful sign-in currently opens `/account`.
-
-### Forgot Password Interface
-
-Accepts the account email and requests a recovery link. The response avoids revealing whether an email belongs to an existing account. A valid recovery link allows the customer to set a new password.
-
-### Current Authentication Status
-
-Supabase Auth manages credentials and sessions. Registration, verification, sign-in, recovery and reset were successfully tested by the project owner. Profile updates, authentication-aware navigation, resend verification and the redesigned account page are implemented, with final browser and responsive verification still pending.
+Dashboard analytics use the authenticated Supabase RPC `admin_dashboard_analytics` on the server, not a separate public analytics API.
 
 ## Getting Started
 
-### Prerequisites
+### Prerequisites and development environment
 
-- Node.js and npm
-- Git
-- VS Code (recommended)
-- A Supabase development project for real authentication
+- Node.js 24 recommended (verified version: 24.22.0); Node 22.15+ or 24+ is needed for the administrator navigation regression test.
+- npm (previously used: 11.19.1), Git and a code editor such as VS Code.
+- A separate Supabase development project, with test accounts and demo data.
+- Paystack test credentials for checkout verification; no live payment keys.
+- Windows PowerShell commands are used below.
 
-### Development Environment
-
-| Tool | Version used |
-|---|---|
-| Node.js | 24.22.0 |
-| npm | 11.19.1 |
-| Next.js | 16.4.6 |
-
-The development environment is Windows with PowerShell. The application runs on port `3001`.
-
-### Installation
+### Fresh installation
 
 ```powershell
 git clone https://github.com/julietmbah/novamart.git
 cd novamart
+git switch feature/admin-auth-rbac
 npm ci
 ```
 
-Check out the appropriate branch. Phase 3 is available locally on the authentication feature branch until integration is completed. Configure environment variables and the development database as described below before testing authentication.
+Use the appropriate branch for the milestone under test. Once changes are integrated, use the relevant integration branch instead. Configure the environment and apply the database migrations described below before starting the application.
 
 ```powershell
 npm run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001).
+Open [http://localhost:3001](http://localhost:3001). Administrator login is available at [http://localhost:3001/admin/login](http://localhost:3001/admin/login).
 
-### Production Build
+### Production build (local verification)
 
 ```powershell
+npx next typegen
+npm run lint
+npx tsc --noEmit
 npm run build
-npm run start -- --port 3001
+npm run start
 ```
 
-Open [http://localhost:3001](http://localhost:3001) to test the optimized local build.
+The existing npm scripts use port 3001. Stop the development server before starting the optimized build. Running a successful local production build is not a live deployment.
+
+### Applying incremental updates
+
+1. Stop all NovaMart servers. Check the active feature branch and review the working tree.
+2. Back up affected files or commit a verified checkpoint without secrets.
+3. Extract an update archive into a temporary directory and review its contents; copy only the listed new or modified files into the existing project root. Use literal paths for route group and dynamic segment folder names in PowerShell.
+4. Merge changes into `src/app/globals.css` and `README.md` if they have newer local edits. Never overwrite environment files or remove unrelated routes.
+5. Apply only new, unapplied database migrations in timestamp order. Do not rerun recorded migrations or seeds.
+6. Run the relevant regression tests, type generation, lint, TypeScript, build and browser checks before committing.
+
+When upgrading from the pre-7.2.2 administrator layout, the dashboard and dynamic module pages move from `src/app/admin/page.tsx` and `src/app/admin/[section]/page.tsx` to `src/app/admin/(workspace)/`. Back up and remove only those old duplicates after verifying the replacement files exist; leave `src/app/account/page.tsx`, administrator login and access-denied pages intact. Existing installations already on 7.2.2 or 7.3 do not need to repeat the move.
+
+All installation instructions, project progress, migration notes, verification procedures and roadmaps are maintained in this root README. Future update packages should include only new or modified project files; no separate phase-specific INSTALL.md is needed.
 
 ## Environment Variables
 
-Create `.env.local` from the tracked example if it does not exist:
-
-```powershell
-Copy-Item .env.example .env.local
-```
-
-Fill in the values from your own Supabase development project:
+Use a local ignored `.env.local` file. If a tracked `.env.example` is available in your checkout, copy it only if `.env.local` does not exist. Otherwise create the file and use the placeholders below.
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
 
-The publishable key is intended for client use with appropriate database policies. Never substitute a privileged service-role or secret key for it.
+The publishable key is intended for client use with appropriate database policies. Never replace it with a privileged secret or service-role key.
 
-### Database and Authentication Setup
+### Development test checkout
 
-- Apply `supabase/migrations/20261129000100_create_customer_profiles.sql` to a fresh development Supabase database using the SQL Editor or the established migration workflow.
-- Enable the email authentication provider, customer sign-up and required email confirmation.
-- Configure the local Site URL as `http://localhost:3001` and allow the confirmation and recovery destinations.
-- Configure Brevo custom SMTP in Supabase Auth settings and use the verified sender and branded templates.
-- Confirmation template destination: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
-- Recovery template destination: `{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&type=recovery`.
+The following additional settings are server-only. Enable test features only on an isolated development project after applying the applicable migrations and configuring delivery rates.
 
-SMTP credentials belong in the Supabase dashboard, not in the source code. Use an authenticated sending domain and HTTPS URLs before public production deployment. Test inbox placement, expired links and recovery behaviour in the deployment environment.
+```dotenv
+SUPABASE_SERVICE_ROLE_KEY=your-development-service-role-key
+PAYSTACK_SECRET_KEY=your-paystack-test-secret-key
+NOVAMART_PAYMENT_CALLBACK_URL=http://localhost:3001/checkout/payment
+NOVAMART_ENABLE_ORDER_PREPARATION=false
+NOVAMART_ENABLE_TEST_PAYMENTS=false
+NOVAMART_ENABLE_TEST_INVENTORY=false
+NOVAMART_ENABLE_TEST_WEBHOOKS=false
+PAYSTACK_WEBHOOK_SIGNING_SECRET=your-configured-webhook-signing-secret
+NOVAMART_ALLOW_LEGACY_TEST_WEBHOOK_SIGNATURE=false
+```
 
-Paystack and production hosting configuration will be added in later phases.
+Change the relevant feature flags to `true` for the intended development test. The payment server requires a Paystack secret beginning with `sk_test_`. Verify the webhook signature configuration against the actual development endpoint; leave the legacy-signature compatibility flag disabled unless deliberately needed for a reviewed test. The callback must use the `/checkout/payment` route with HTTPS or local loopback HTTP.
 
-Do not commit `.env.local`, private keys, customer credentials or access tokens. Keep `.env.example` limited to placeholders. Verify local secret protection before committing:
+Do not expose privileged credentials to client-side code or use a `NEXT_PUBLIC_` prefix for them. Do not commit tunnel credentials, authentication tokens, customer information or populated environment files.
+
+### Optional test receipt email worker
+
+Authentication email continues to use Brevo SMTP. The separate test receipt worker uses Resend and requires explicit enablement and an exact recipient allowlist:
+
+```dotenv
+NOVAMART_ENABLE_TEST_RECEIPT_EMAILS=false
+NOVAMART_TEST_RECEIPT_EMAIL_ALLOWLIST=
+NOVAMART_RECEIPT_EMAIL_FROM=
+RESEND_API_KEY=
+```
+
+Only enable this worker with controlled test recipient addresses, a verified sending identity and test payments/inventory enabled. It must never send unattended live order email.
+
+### Secret checks
 
 ```powershell
 git check-ignore -v .env.local
 git ls-files .env.local
 ```
 
-The second command should return no tracked file.
+The second command should return no tracked file. Keep any example environment file limited to placeholders.
 
-## Code Quality
+## Database and Authentication Setup
 
-### ESLint
+### Migrations
 
-```powershell
-npm run lint
-```
+Use your established Supabase migration workflow or execute complete migration files individually in the development project's SQL Editor. On a fresh development database, apply these files in timestamp order from `supabase/migrations/`:
 
-### TypeScript
+- `20261129000100_create_customer_profiles.sql`
+- `20261204000100_create_product_catalogue.sql`
+- `20261204000300_create_product_variants.sql`
+- `20261204000600_create_customer_shopping.sql`
+- `20261207000100_create_checkout_foundation.sql`
+- `20261208000100_manage_customer_addresses.sql`
+- `20261209000100_manage_delivery_options.sql`
+- `20261209000200_create_checkout_order.sql`
+- `20261209000300_initialize_test_payments.sql`
+- `20261209000400_verify_test_webhooks.sql`
+- `20261211000100_reserve_test_inventory.sql`
+- `20261217000100_checkout_test_receipts.sql`
+- `20261217000200_customer_order_history.sql`
+- `20261217000300_customer_payment_history.sql`
+- `20261217000400_admin_rbac.sql`
+- `20261218000100_admin_dashboard_analytics.sql`
 
-```powershell
-npx tsc --noEmit
-```
+These migrations establish customer profiles, catalogue and variants, account shopping, checkout and addresses, delivery, orders, test payments, webhooks, test inventory reservations, receipts, customer history, administrator RBAC and dashboard analytics.
 
-### Production Compilation
+For an existing database, apply **only** migrations not already applied. Never blindly rerun historical migrations on a populated environment. Maintain migration history and back up data before schema changes.
 
-```powershell
-npm run build
-```
+### Demo data and delivery configuration
 
-### Centralized Styling Check
+The optional files under `supabase/seeds/` are for development catalogue data, not production inventory:
 
-```powershell
-Get-ChildItem src -Recurse -Filter *.css | Select-Object FullName
-```
+- `20261204000200_seed_demo_catalogue.sql`
+- `20261204000400_seed_demo_variants.sql`
+- `20261204000500_seed_demo_colours.sql`
 
-The only custom CSS file should be `src/app/globals.css`. Run the applicable checks before promoting feature changes through pull requests.
+On a fresh development database, run the seeds after the required product catalogue and variant schema migrations, following their timestamp order. Do not reseed an existing catalogue unnecessarily. Development-only shipping examples and delivery-rate scripts are in `tests/checkout-demo-shipping.sql` and `tests/checkout-delivery-rates.demo.sql`; review their contents and use test rates only.
 
-## Quality Assurance
+### Authentication and email setup
 
-### Latest Verified Results
+- Enable Supabase email authentication, customer registration and required email confirmation.
+- Configure the local Site URL as `http://localhost:3001` and allow the intended confirmation and recovery destinations.
+- Configure Brevo custom SMTP in Supabase Auth settings with a verified sender and branded templates.
+- Confirmation template destination: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+- Recovery template destination: `{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&type=recovery`.
+- Keep SMTP credentials in the Supabase dashboard, not in source code. Use an authenticated sending domain and HTTPS URLs for an approved production environment.
+- Review confirmation, recovery, expiry, resend behaviour and inbox placement using test accounts.
 
-| Check | Result |
-|---|---|
-| ESLint | Passed |
-| TypeScript | Passed |
-| Production compilation | Passed |
-| Page generation | 17/17 generated |
-| Page optimization | Passed |
-| Authentication route compilation | Passed |
-| Profile database isolation test | Passed |
-| Centralized custom CSS | Verified — one file |
-| Registration and email verification | User-confirmed pass |
-| Sign-in and password reset | User-confirmed pass |
-| Final redesigned dashboard browser tests | Pending confirmation |
-| Phase 3 staging verification | Pending |
-
-The database security script reported `PASS: All profile security tests passed`. It verified the tested role's ability to read/update its own profile and denial of cross-profile access and updates, plus the anonymous SELECT privilege check. This is not a comprehensive security audit or a substitute for end-to-end testing with distinct customer accounts.
-
-### Interface Testing
-
-Review the following whenever relevant pages change:
-
-- Navigation, validation, password visibility and image fallback.
-- Loading, success and failure feedback for actual requests.
-- Mobile navigation, keyboard accessibility, and persistent light/dark themes.
-- Profile editing, discard and refresh persistence.
-- Signed-in navbar, sign-out, protected route redirects and resend confirmation.
-- Expired/invalid recovery links and rate-limit behaviour.
-- Session persistence and separate-customer browser isolation.
-
-### Responsive Design Targets
-
-| Device | Reference width |
-|---|---|
-| Small mobile | 320px |
-| Mobile | 390px |
-| Tablet | 768px |
-| Laptop | 1024px |
-| Desktop | 1440px |
-
-These are test targets, not a claim that all current screens have been verified at every width.
-
-## Git Branch Strategy
-
-| Branch | Purpose |
-|---|---|
-| `main` | Stable production releases |
-| `staging` | Pre-production testing |
-| `dev` | Development integration |
-| `feature/*` | Individual features |
-| `fix/*` | Corrective changes |
-
-### Integration Workflow
-
-```text
-feature/* or fix/* → dev → staging → main
-```
-
-Use GitHub Pull Requests for each integration. `main` is reserved for approved releases.
-
-### Development Workflow
-
-1. Synchronize `dev` and create a named feature or fix branch.
-2. Implement and test the feature without disrupting existing functionality.
-3. Update documentation and check the changed files for secrets.
-4. Commit with a descriptive message and push the feature branch.
-5. Open and merge a reviewed pull request into `dev`.
-6. Synchronize local `dev` and open a `dev` to `staging` pull request.
-7. Verify staging before promoting an approved production release to `main`.
-
-Phase 2 and its documentation have been integrated into staging. Phase 3 remains on `feature/authentication-backend` pending final browser verification, commit and pull requests.
-
-### Commit Message Convention
-
-```text
-feat: integrate real customer authentication
-fix: resolve password recovery redirect
-refactor: centralize application styling
-docs: update authentication roadmap
-style: improve responsive account layout
-test: verify customer profile isolation
-chore: update project dependencies
-```
-
-## Security
-
-### Current Security Considerations
-
-- Supabase-managed customer credentials and email confirmation.
-- Server-side input validation and verified session checks for account operations.
-- Cookie-based authentication with a session-refresh proxy.
-- Restricted profile table permissions and RLS for authenticated customers.
-- Automatic profile creation tied to the authentication user ID.
-- Friendly UI errors and generic recovery/resend responses.
-- Environment-specific configuration and ignored local credentials.
-
-The `public.profiles` table holds the customer ID, name, phone, avatar URL and timestamps. Customers can read only their own row and update permitted profile fields. Email is managed by Supabase Auth and remains read-only in the current profile UI.
-
-### Planned Security Implementations and Verification
-
-- Verify sensitive request and server-action logging configuration so passwords and recovery tokens are not exposed.
-- Verify rate limiting, session expiration, secure cookies, redirects and recovery replay behaviour.
-- Test cross-customer access in the browser and perform a broader authorization review.
-- Implement administrator roles, protected management routes and administrator MFA.
-- Protect customer addresses, orders and payments through server-side authorization and RLS.
-- Calculate prices and totals on the server, verify Paystack transaction details and authenticate webhooks.
-- Prevent duplicate order/payment processing and never store card numbers or CVVs.
-- Use HTTPS, secure production settings, monitoring, backups and dependency reviews.
-- Perform production security testing before launch.
-
-Do not treat client-side validation or a successful build as a security boundary. No secrets or private customer information should be committed to GitHub.
-
-## Development Roadmap
-
-### Phase 1 — Project Foundation
-
-- [x] Project initialization and Git/GitHub setup
-- [x] Development branch configuration and application foundation
-- [x] Brand identity and typography
-- [x] Responsive landing page and professional navbar
-- [x] Light and dark mode and persistent theme preferences
-- [x] Animated hero carousel
-- [x] Demonstration product search, filtering and sorting
-- [x] Product preview dialogs
-- [x] Production build validation
-- [x] Development integration
-- [x] Staging integration
-
-### Phase 2 — Authentication UI
-
-- [x] Authentication feature branch and folder structure
-- [x] Reusable theme toggle and shared navbar
-- [x] Reusable authentication layout
-- [x] Customer registration interface
-- [x] Customer sign-in interface
-- [x] Forgot password interface
-- [x] Reusable password input and visibility controls
-- [x] Client-side form validation and friendly feedback
-- [x] Professional authentication photographs
-- [x] Authentication form spacing improvements
-- [x] ESLint and TypeScript validation
-- [x] Production build validation
-- [x] Authentication feature integration into dev
-- [x] Phase 2 browser/interface verification
-- [x] Documentation integration into dev
-- [x] Phase 2 staging integration
-- [x] Staging build verification
-
-### Phase 3 — Database and Real Authentication
-
-- [x] Authentication backend feature branch
-- [x] Supabase project configuration
-- [x] Supabase dependency installation
-- [x] Environment variable configuration
-- [x] Supabase browser client
-- [x] Supabase server client
-- [x] Authentication session proxy
-- [x] PostgreSQL database schema
-- [x] Customer profile management implementation
-- [x] Automatic customer profile creation
-- [x] Database Row Level Security
-- [x] Server-side Zod validation
-- [x] Real customer registration
-- [x] Brevo SMTP integration
-- [x] Branded authentication email templates
-- [x] Email verification
-- [x] Real customer sign-in
-- [x] Cookie-based session management implementation
-- [x] Authentication request loading indicators
-- [x] User-friendly authentication error handling
-- [x] Password recovery email integration
-- [x] Password reset interface and functionality
-- [x] Protected customer account page implementation
-- [x] Authentication-aware navigation implementation
-- [x] Sign-out functionality implementation
-- [x] Resend verification email implementation
-- [x] Professional customer account dashboard
-- [x] Editable customer profile implementation
-- [x] Centralized global CSS styling
-- [x] Database profile isolation testing
-- [x] ESLint validation
-- [x] TypeScript validation
-- [x] Production build validation
-- [ ] Confirm sensitive authentication logging protection
-- [ ] Final browser and responsive verification
-- [ ] Session, sign-out and resend verification browser checks
-- [ ] Cross-customer end-to-end authorization verification
-- [ ] Development integration
-- [ ] Staging integration
-- [ ] Staging build verification
-
-### Phase 4 — Product Catalogue and Shopping Cart
-
-- [ ] Product database schema and category management
-- [ ] Dedicated main shopping interface (`/products`)
-- [ ] Product catalogue and individual product details
-- [ ] Product image management
-- [ ] Product search, filtering, sorting and pagination
-- [ ] Inventory availability
-- [ ] Shopping cart functionality and quantity management
-- [ ] Remove items from cart
-- [ ] Cart persistence and total calculations
-- [ ] Guest shopping support
-- [ ] Customer wishlist
-- [ ] Product catalogue navigation from the account page
-- [ ] Default post-login navigation to the shopping interface
-- [ ] Safe internal return destinations for sign-in
-- [ ] Responsive and functional testing
-- [ ] Development and staging integration
-
-### Phase 5 — Checkout and Payment Integration
-
-- [ ] Checkout interface
-- [ ] Guest checkout
-- [ ] Registered customer checkout
-- [ ] Customer delivery information
-- [ ] Delivery fee configuration
-- [ ] Order summary
-- [ ] Paystack test integration
-- [ ] Secure payment initialization
-- [ ] Server-side payment verification
-- [ ] Payment webhook integration
-- [ ] Successful payment confirmation
-- [ ] Failed and pending payment handling
-- [ ] Payment transaction records
-- [ ] Duplicate payment protection and payment security testing
-
-### Phase 6 — Customer Order Management
-
-- [x] Basic customer account dashboard (introduced in Phase 3)
-- [x] Basic customer profile update implementation (introduced in Phase 3)
-- [ ] Extend customer account dashboard with order-related features
-- [ ] Customer address management
-- [ ] Order creation
-- [ ] Order history
-- [ ] Individual order details
-- [ ] Order status tracking
-- [ ] Payment history
-- [ ] Order confirmation emails
-- [ ] Expanded customer account security and verification
-
-### Phase 7 — Administrator Dashboard
-
-- [ ] Administrator authentication
-- [ ] Role-based authorization
-- [ ] Protected administrator dashboard
-- [ ] Product management
-- [ ] Category management
-- [ ] Inventory management
-- [ ] Customer management
-- [ ] Order management
-- [ ] Payment monitoring
-- [ ] Sales overview
-- [ ] Dashboard analytics
-- [ ] Administrator activity logging
-
-### Phase 8 — Security, Testing and Deployment
-
-- [ ] Comprehensive application testing
-- [ ] Authentication and authorization security testing
-- [ ] Database security testing
-- [ ] Payment integration testing
-- [ ] Responsive interface testing
-- [ ] Accessibility review
-- [ ] Performance optimization
-- [ ] Production environment configuration
-- [ ] Authenticated email domain and deliverability verification
-- [ ] Database backup strategy
-- [ ] Error monitoring
-- [ ] Vercel production deployment
-- [ ] Post-deployment verification
-- [ ] Final project documentation
-
-## Demonstration Products
-
-The landing page currently uses illustrative product images, descriptions and prices. Phase 4 will introduce a database-backed catalogue with product and inventory records. The present storefront does not process real orders or payments.
-
-## Future Scalability
-
-After the initial release, possible extensions include:
-
-- More advanced recommendations, customer reviews and ratings.
-- Enhanced wishlist functionality and personalized shopping.
-- Promotional campaigns, discounts and coupons.
-- Expanded inventory management and business analytics.
-- Additional payment options and delivery integrations.
-- Improved caching and background processing.
-- Separate backend services only when actual technical or business needs justify them.
-
-## Repository
-
-[GitHub — NovaMart](https://github.com/julietmbah/novamart)
-
----
-
-**NovaMart — Shop Smarter. Live Better.**
-
-
-## Phase 4 — Account shopping integration
-
-This increment preserves the previous catalogue, UI redesign, guest shopping, authentication and price/stock quote endpoint. No additional npm dependencies are required.
-
-### Installation
-
-1. Stop the development server. Extract the replacement ZIP into the project root on `feature/product-catalogue`.
-2. In the **development/staging** Supabase project's SQL Editor, execute the complete `supabase/migrations/20261204000600_create_customer_shopping.sql` file **once**, after the existing product and variant migrations. Alternatively use your established Supabase migration workflow, but do not apply the same migration twice. Do not rerun catalogue seeds.
-3. Run `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `npm run dev`. If dependency installation is required, use `npm ci` with the existing lockfile. The application still uses port 3001.
-4. Run `node tests/shopping-store.mock.mjs` for mocked client-store regression checks.
+## Customer Shopping and Account Integration
 
 ### Behaviour and security
 
@@ -702,9 +448,9 @@ This increment preserves the previous catalogue, UI redesign, guest shopping, au
 - Sign-out clears the in-memory account snapshot. A signed-in customer's cart is not copied into the guest cart. Auth events notify other tabs. Account mutations carry the expected account ID and the server verifies it independently. Recovery pages do not import guest carts.
 - If the shopping API is unavailable the UI presents a retry state instead of silently treating the user as a guest. After a failed or timed-out write, check the refreshed state before retrying; ordinary add operations are not idempotent across manual retries.
 - `/wishlist` provides add/remove, product details, selection and add-to-cart actions. Guest wishlist actions go to login. The existing sign-in redirect to `/products` is preserved. The mobile navigation and desktop account dropdown expose the wishlist.
-- Stock is not reserved by this feature. Checkout and payment remain Phase 5. Verify mutation origin checks on the actual production host/reverse proxy during deployment.
+- Cart and wishlist actions do not reserve stock. The separate Phase 5 test checkout workflow handles stock reservations and finalization. Verify mutation origin checks on the actual production host/reverse proxy during deployment.
 
-### Live acceptance checklist (not executed in the packaging environment)
+### Shopping regression and acceptance checklist
 
 Use two verified test accounts in a development database and two separate browser profiles/devices. Do not use real customers for destructive tests.
 
@@ -717,4 +463,379 @@ Use two verified test accounts in a development database and two separate browse
 7. Disconnect network during merge and retry after reconnecting. Confirm guest data is retained until confirmed and imported no more than once. Check API-failure UI and logout during synchronization.
 8. Verify light/dark mode, mobile/tablet/desktop navigation, card heights, wishlist heart placement, dropdown keyboard escape/outside-click, empty states, skeletons and no horizontal overflow.
 
-Only after live verification should Phase 4 be committed and merged via GitHub pull requests. The full dependency install, full Next.js build and live SQL migration/RLS checks were not executed in the packaging environment.
+Run `node tests/shopping-store.mock.mjs` for mocked client-store regressions. The account history and re-buy workflows should also be checked with distinct verified test accounts; another customer's order/payment records must never be disclosed.
+
+## Checkout and Payments
+
+### Development workflow
+
+1. Configure test credentials, delivery options and the appropriate test feature flags.
+2. Add available products to the cart and complete checkout as a guest and as a verified customer.
+3. Confirm addresses, delivery rates, stock and totals against the database. Monetary values are handled as integer kobo.
+4. Initialize payment through Paystack's test environment and return to `/checkout/payment`.
+5. Confirm that server-side verification checks the expected reference, amount, currency and payment result. Webhooks must be authenticated; a redirect or browser-supplied success value alone must not mark an order paid.
+6. Verify pending and failed attempts, reservation expiry, fresh attempts, retries, duplicate webhook processing and inventory finalization. An uncertain payment must not automatically create a second charge.
+7. Check the confirmed test receipt and order/payment history. Verify ownership isolation and guest receipt access.
+
+For webhook tests, expose only the intended development webhook endpoint via an approved HTTPS tunnel and configure the corresponding test webhook in Paystack. Do not expose unrelated local routes or include tunnel credentials in Git.
+
+### Test operations
+
+Run the reconciliation script only from a trusted development machine with test configuration:
+
+```powershell
+node --env-file=.env.local scripts/reconcile-test-payments.mjs
+```
+
+It checks up to 50 pending/initialized test attempts connected to the configured development database and records verified successes; it does not initialize a new payment.
+
+After deliberately enabling the optional test email worker and setting the allowlist and sender, run:
+
+```powershell
+node --env-file=.env.local --experimental-transform-types scripts/send-test-order-confirmation-emails.mjs
+```
+
+The worker claims eligible test jobs, uses idempotency keys and records their outcomes. Email failure does not undo an already confirmed order.
+
+### Current limitations
+
+Only test-mode Paystack processing is supported. Real settlements, refunds, production inventory operations, live order fulfilment and production email automation require additional implementation and testing. Never ship goods or infer real revenue from the test data.
+
+## Administrator Portal
+
+### Phase 7.1 — Administrator authentication and RBAC
+
+Administrator accounts use Supabase Auth, with verified email and active administrator membership required. Administrator membership and permissions are maintained in the private `novamart_admin` schema, not in client-controlled profile metadata.
+
+The `20261217000400_admin_rbac.sql` migration provides administrator membership, role permissions, a sign-in audit table and restricted RPCs including `admin_session`, `admin_has_permission` and `admin_record_signin`.
+
+| Role | Assigned capabilities |
+|---|---|
+| `super_admin` | All defined permissions (wildcard) |
+| `store_admin` | Dashboard, products, inventory, orders, customers, reports |
+| `product_manager` | Dashboard, products, inventory |
+| `order_manager` | Dashboard, order management |
+| `finance_manager` | Dashboard, payments, reports |
+| `customer_support` | Dashboard, customer read, order read |
+| `analyst` | Dashboard and aggregate reports |
+
+These are permission assignments, not a claim that every management workflow has been implemented. Only super administrators receive the wildcard permission.
+
+For initial development access, create or identify a dedicated verified Auth user. A trusted database operator provisions the membership in `novamart_admin.members` with the correct Auth user UUID, role and active status. Do not allow self-registration as an administrator or perform the assignment from an untrusted client. Never publish a real administrator's UUID, email or credentials in documentation. Production administrators must use private, controlled mailboxes and MFA when the production enforcement is implemented.
+
+### Phase 7.2 — Administrator interface
+
+- Professional split-screen login with password visibility, recovery, loading and errors.
+- Dashboard, collapsible desktop sidebar, mobile drawer, theme toggle and account menu.
+- Permission-filtered module navigation and consistent access-denied feedback.
+- Ordinary customers cannot become administrators through customer sign-in or by directly visiting an administrator route.
+- Password recovery uses the shared customer recovery route; return to `/admin/login` after completing the recovery flow.
+
+### Phase 7.2.1–7.2.2 — Loading and persistent workspace
+
+The authorized sidebar and header live in `src/app/admin/(workspace)/layout.tsx`. Every protected page independently validates the session and applicable permissions. Login and access-denied pages stay outside this shared layout.
+
+Only the main page content uses skeleton shimmer while data is pending. The existing sidebar/header remain mounted and preserve their navigation state. Initial authorization displays a neutral status message, not a simulated administrator shell. No artificial delay is added to force a skeleton to appear.
+
+### Browser access checks
+
+- As a signed-out visitor, open `/admin` and `/admin/products`; expect the administrator sign-in flow.
+- As a verified ordinary customer, visit the same direct URLs; expect access denial.
+- Sign in as the development super administrator, verify role and permissions, theme, sidebar and mobile drawer, and test sign-out.
+- With limited-role test accounts, verify forbidden links remain hidden and direct unauthorized module URLs are denied on the server.
+- Collapse the sidebar and navigate between dashboard and modules. Only content may shimmer and the sidebar state should remain stable.
+- Verify customer account, catalogue and shopping routes remain unaffected.
+
+## Phase 7.3 — Dashboard Analytics and KPIs
+
+### Implemented data and behavior
+
+The dashboard reads actual development database records rather than placeholder or fabricated metrics. The period filter supports 7, 30 and 90 calendar days including today, using the Africa/Lagos time zone. A manual refresh reloads current results.
+
+| Metric | Definition |
+|---|---|
+| Confirmed test sales | Sum of eligible paid order totals in NGN, once per order, by paid time; requires finalized inventory and a matching verified successful Paystack test payment |
+| Total orders | NGN checkout orders created in the selected period, including unpaid orders |
+| Order status breakdown | Current statuses of orders created in the period |
+| Customers | Verified customer profiles excluding administrator members; total is a current snapshot, with new customers for the selected period |
+| Active products | Current active catalogue products |
+| Inventory alerts | Current sellable base/variant SKU availability after unexpired held reservations; low/out-of-stock counts and up to eight prioritized alerts |
+| Recent orders | Up to eight orders in the selected period |
+| Recent test transactions | Up to eight Paystack test payment attempts in the selected period |
+
+Test sales include delivery fees and exclude review-required, cancelled/expired, refunded or partially refunded records. They represent simulated gross order value, **not settled revenue, actual sales proceeds, net revenue or profit**. Product and inventory counts are current snapshots and need not change when the date filter changes. Product thresholds apply to individual variants according to existing checkout availability semantics.
+
+The dashboard uses responsive charts, legitimate zero states, error/retry feedback and content-only loading. An unavailable, unauthorized or invalid analytics response must show an error, not invented values or zeros.
+
+### Authorization and data minimization
+
+All dashboard analytics require `dashboard.read`. The SQL RPC independently verifies the caller's permission and returns only authorized data.
+
+| Permission | Analytics access |
+|---|---|
+| `reports.read` | Aggregate analytics, not detailed records by itself |
+| `orders.read` or `orders.manage` | Order detail previews and relevant order aggregates |
+| `payments.manage` | Recent test payment attempts and relevant financial aggregates |
+| `products.manage` or `inventory.manage` | SKU alerts and relevant catalogue/inventory aggregates |
+| `customers.read` | Customer counts |
+| Super administrator wildcard | All permitted dashboard data |
+
+Analytics use the authenticated Supabase user session, not a service-role client. The restricted, read-only `admin_dashboard_analytics` RPC uses a fixed search path and checks role permissions independently of the page. The server validates the response and permitted projection. Contact details, checkout keys, authorization URLs, guest tokens and provider transaction IDs are not returned by this dashboard.
+
+### Installation and verification
+
+Phase 7.3 builds upon the working Phase 7.2.2 workspace layout. It does not require new credentials, dependencies, route moves, seed changes or modifications to checkout/payment/inventory processing.
+
+For an installation that has not yet received Phase 7.3:
+
+1. Confirm `src/app/admin/(workspace)/layout.tsx` exists and follow the incremental update procedure above.
+2. In the development Supabase SQL Editor, execute the complete contents of `supabase/migrations/20261218000100_admin_dashboard_analytics.sql` once. This creates the read-only analytics RPC.
+3. Run the complete `tests/admin-dashboard-analytics.verify.sql` script in the same development database. Use a verified development super administrator and an ordinary customer; limited existing roles are also checked. Expect successful completion with no result rows and a PASS notice where available. The verifier does not change business data.
+4. Run the administrator regression and compilation checks below.
+5. Verify the live dashboard in the browser.
+
+### Browser acceptance checklist
+
+- Verify that the dashboard displays database-derived values and the Paystack test-mode context.
+- Select 7, 30 and 90 days; confirm totals and charts against the SQL verifier. Check manual refresh.
+- Review order statuses, inventory counts and alert quantities, latest orders and latest test attempts.
+- Check that zero values represent successful queries and an empty dataset, not a failed request.
+- Verify dark/light themes, responsive layout and content-only shimmer; sidebar and header remain persistent.
+- Verify denied customers, limited-role data projections and unchanged customer checkout/order/payment history.
+
+## Code Quality and Quality Assurance
+
+### Standard checks
+
+Run from the NovaMart root:
+
+```powershell
+npx next typegen
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+To inspect custom styles:
+
+```powershell
+Get-ChildItem src -Recurse -Filter *.css | Select-Object FullName
+```
+
+All custom CSS belongs in `src/app/globals.css`. Do not introduce page-specific custom stylesheets.
+
+### Administrator regression tests
+
+```powershell
+node tests/admin-rbac.mock.mjs
+node tests/admin-navigation.mock.mjs
+node tests/admin-loading.mock.mjs
+node tests/admin-analytics.mock.mjs
+```
+
+The tests cover role validation, customer denial, wildcard isolation, navigation guards, persistent workspace structure, accessible page-only loading, permission projections, invalid analytics responses, supported ranges, exact money handling, zero states and chart grouping.
+
+Additional shopping, checkout, receipt, inventory and customer history mocked regression tests are located under `tests/`. SQL schema and security verification scripts use the `.verify.sql` suffix. Run applicable scripts against the isolated development database, review prerequisites and results, and use ordinary authenticated sessions for ownership/RLS checks rather than privileged service-role clients.
+
+### Latest verified results — Phase 7.3
+
+| Check | Result |
+|---|---|
+| Next.js route type generation | Passed |
+| Administrator RBAC mock | Passed |
+| Administrator navigation mock | Passed |
+| Administrator content-only loading mock | Passed |
+| Administrator analytics mock | Passed |
+| ESLint | Passed after correcting JSX apostrophe |
+| TypeScript | Passed |
+| Next.js optimized build | Passed (42/42 generated during build) |
+| Development analytics SQL verification | Successful, no result rows |
+| Dashboard database data | Owner-confirmed via browser |
+| 7-, 30- and 90-day filters | Owner-confirmed |
+| Persistent administrator sidebar and loading | Owner-confirmed working |
+| Full production security and deployment review | Pending |
+
+The earlier profile isolation script passed its tested owner-read/update, denied cross-profile and anonymous permission checks. Isolated tests and successful builds are not a comprehensive authorization audit or evidence of production readiness.
+
+### Troubleshooting
+
+- If generated `.next/types/` files are missing or stale, stop running servers first. Remove only the generated `.next` folder, then regenerate route types and re-run TypeScript:
+
+```powershell
+Remove-Item -LiteralPath ".next" -Recurse -Force -ErrorAction SilentlyContinue
+npx next typegen
+npx tsc --noEmit
+```
+
+- If VS Code still reports deleted generated files, restart the TypeScript server or reload the editor.
+- If repeated development recompilations or Suspense fallbacks recur, inspect the first complete server-side error. Stop the server and verify the optimized build with `npm run build` followed by `npm run start`. Do not remove authorization or loading boundaries just to suppress an error.
+- The Node `MODULE_TYPELESS_PACKAGE_JSON` warning observed in the administrator mocks is non-blocking when tests pass. Do not change the project module type solely to silence it.
+- Git LF-to-CRLF conversion warnings are not build failures; review the actual staged diff.
+
+### Interface and responsive testing
+
+Check validation, accessible controls, keyboard navigation, request feedback, image fallbacks, mobile navigation, theme persistence, protected redirects, expired recovery links, account isolation, profile persistence and cross-device shopping. Test loading and error states as well as successful requests.
+
+| Device | Reference width |
+|---|---|
+| Small mobile | 320px |
+| Mobile | 390px |
+| Tablet | 768px |
+| Laptop | 1024px |
+| Desktop | 1440px |
+
+These are responsive testing targets, not a claim that every current page has been verified at every width.
+
+## Git Branch Strategy
+
+| Branch | Purpose |
+|---|---|
+| `main` | Approved stable production releases |
+| `staging` | Pre-production testing |
+| `dev` | Development integration |
+| `feature/*` | Individual features |
+| `fix/*` | Corrective changes |
+
+```text
+feature/* or fix/* → dev → staging → main
+```
+
+1. Synchronize `dev` and create an appropriately named feature or fix branch.
+2. Implement and test without disrupting existing functionality.
+3. Update this README, review the exact changed files and verify secrets are excluded.
+4. Commit and push the feature branch after appropriate verification.
+5. Merge through reviewed GitHub pull requests into `dev`, then into `staging`.
+6. Verify staging before promoting an approved production release to `main`.
+
+Phases 5 and 6 have been developed and integrated through the customer checkout/history work. The administrator Phase 7.3 checkpoint is locally verified; commit/push and integration of the latest changes are not yet recorded as completed.
+
+### Commit conventions
+
+```text
+feat(admin): implement role-protected dashboard analytics and KPIs
+fix: resolve password recovery redirect
+refactor: centralize application styling
+docs: update project roadmap
+style: improve responsive account layout
+test: verify customer profile isolation
+chore: update project dependencies
+```
+
+Use `git status`, `git diff --cached --stat` and `git diff --cached --check` before every commit. Stage the intended files explicitly; do not accidentally include unreviewed local configuration, credentials or historical installation guides.
+
+## Security
+
+### Implemented safeguards
+
+- Supabase-managed credentials, verified emails and cookie-based sessions with a refresh proxy.
+- PostgreSQL `public.profiles` ownership checks; customer email is managed by Auth and read-only in the profile interface.
+- Server-side validation, generic recovery responses and restricted database grants/RLS.
+- Account shopping ownership verification with restricted mutation RPCs and merge protection.
+- Authoritative server-side checkout totals, stock checks, payment verification, authenticated webhooks and duplicate-processing safeguards for test workflows.
+- Authorized customer order, payment and receipt access; no card number or CVV storage by NovaMart.
+- Private administrator membership/permission tables, active membership and verified-session checks, server-protected workspace and module routes.
+- Role-projected dashboard queries with least-privilege access and sign-in audit events.
+- Environment-specific configuration; secrets stay in private local or hosting configuration.
+
+### Remaining production security work
+
+- Enforce administrator MFA and private controlled administrator mailboxes; review account provisioning, deactivation and privilege changes.
+- Expand administrator audit logging to future management mutations, with appropriate retention and access controls.
+- Verify sensitive request, server-action and provider logging so credentials, recovery links and tokens cannot leak.
+- Review rate limits, session expiry, secure cookies, redirects, recovery replay, request origin and actual reverse-proxy behavior.
+- Perform end-to-end cross-account and cross-role authorization testing, including direct server and database requests.
+- Verify payment failure, retry, idempotency, queue and concurrency scenarios before any live-money enablement; design refund and reconciliation workflows separately.
+- Use HTTPS, environment isolation, authenticated email domains, backups, monitoring, dependency reviews and production incident procedures.
+- Complete security, accessibility, performance and deployment verification before launch.
+
+Successful builds, hidden links and client-side validation are not security boundaries. Use test data and controlled accounts throughout development. Do not commit secrets, private customer records or administrator identity details.
+
+## Development Roadmap
+
+### Phases 1–3 — Foundation and authentication
+
+- [x] Project initialization, Git workflow, branding, responsive storefront and shared theme.
+- [x] Customer registration, login, password visibility, recovery and reset interfaces.
+- [x] Supabase profiles/authentication, RLS, cookie sessions and Zod validation.
+- [x] Brevo SMTP, email confirmation, resend and password recovery.
+- [x] Protected account dashboard, profile editing and sign-out.
+- [x] Core build verification and development/staging integration.
+- [ ] Comprehensive session, responsive and cross-customer security review (Phase 8).
+
+### Phase 4 — Catalogue and shopping
+
+- [x] Database catalogue, categories/brands, product details, images and variants.
+- [x] Search, filters, sorting, pagination and availability.
+- [x] Guest cart, persisted customer cart, quantity controls and wishlist.
+- [x] Account shopping integration, safe sign-in navigation and server quotes.
+- [ ] Comprehensive two-account, concurrent-device and failure-path regression review before launch.
+
+### Phase 5 — Checkout and payment integration
+
+- [x] Guest and registered-customer checkout, address management and delivery fees.
+- [x] Server-side order creation, totals and payment initialization.
+- [x] Paystack test verification, signed webhooks and payment records.
+- [x] Development inventory reservations, expiry/recovery, confirmation and test receipts.
+- [ ] Comprehensive production payment/security validation and live-money configuration.
+
+### Phase 6 — Customer order management
+
+- [x] Customer dashboard, account order details/history and payment history.
+- [x] Re-buy workflow and authorized receipt access.
+- [x] Optional allowlisted test order-confirmation email worker.
+- [ ] Live fulfilment/delivery tracking and production notification workflows.
+
+### Phase 7 — Administrator dashboard
+
+- [x] 7.1 Administrator authentication and role-based access control.
+- [x] 7.2 Professional administrator portal and workspace UI.
+- [x] 7.2.1–7.2.2 Accessible page-content skeletons and persistent sidebar/header.
+- [x] 7.3 Database-backed dashboard analytics and KPIs.
+- [ ] 7.4.1 Product listing, search, filtering and pagination — **next milestone**.
+- [ ] 7.4.2 Create products.
+- [ ] 7.4.3 Edit product information.
+- [ ] 7.4.4 Product image management.
+- [ ] 7.4.5 Variants and pricing.
+- [ ] 7.4.6 Activation, draft and archive workflows.
+- [ ] 7.4.7 Product management security and regression verification.
+- [ ] 7.5 Categories and brands.
+- [ ] 7.6 Inventory management.
+- [ ] 7.7 Order management and fulfilment.
+- [ ] 7.8 Payments and refunds management.
+- [ ] 7.9 Customer management.
+- [ ] 7.10 Promotions and coupons.
+- [ ] 7.11 Shipping and delivery management.
+- [ ] 7.12 Reviews and ratings moderation.
+- [ ] 7.13 Administrator and role management.
+- [ ] 7.14 Comprehensive audit logs.
+- [ ] 7.15 Reports and authorized exports.
+- [ ] 7.16 Store settings.
+- [ ] 7.17 Administrator security hardening and regression testing.
+
+The subdivisions of Phase 7.4 and later are the proposed implementation sequence; adjust scope as each feature is designed and validated.
+
+### Phase 8 — Security, testing and deployment
+
+- [ ] Comprehensive application and authorization testing, including database, payment and concurrency checks.
+- [ ] Accessible responsive interface and performance review.
+- [ ] Production environment setup, secrets, HTTPS and authenticated email domains.
+- [ ] Database backups, monitoring and operational readiness.
+- [ ] Approved live payment setup and end-to-end production verification.
+- [ ] Vercel deployment and post-deployment verification.
+- [ ] Final project documentation and release checklist.
+
+## Demonstration Products
+
+The landing page and database catalogue use illustrative product images, descriptions, variants, prices and inventory for development. Optional seeds populate the development catalogue. Dashboard metrics reflect the configured database and change as its test records change. They are not evidence of actual sales, live customers or production inventory.
+
+## Future Scalability
+
+Potential extensions include advanced recommendations, personalized shopping, additional payment and delivery integrations, improved caching, background processing, and richer management capabilities. Separate backend services should be introduced only when technical or business needs justify them.
+
+## Repository
+
+[GitHub — NovaMart](https://github.com/julietmbah/novamart)
+
+---
+
+**NovaMart — Shop Smarter. Live Better.**
