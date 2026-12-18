@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {can,parseAdminAccess} from '../src/lib/admin/access.ts';
+assert.equal(parseAdminAccess(null),null);
+assert.equal(parseAdminAccess({role:'customer',permissions:['*']}),null);
+assert.equal(parseAdminAccess({role:'analyst',permissions:['*']}),null);
+assert.equal(can(parseAdminAccess({role:'analyst',permissions:['dashboard.read']}),'payments.manage'),false);
+assert.equal(can(parseAdminAccess({role:'super_admin',permissions:['*']}),'payments.manage'),true);
+assert.equal(can(null,'dashboard.read'),false);
+assert.equal(can(parseAdminAccess({role:'analyst',permissions:['dashboard.read']}),'dashboard.read'),true);
+console.log('PASS: role validation, wildcard isolation and permission checks');
