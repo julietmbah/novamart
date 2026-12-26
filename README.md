@@ -6,7 +6,7 @@ NovaMart is a responsive, full-stack, single-vendor e-commerce application. It b
 
 Built with Next.js, TypeScript and Supabase, NovaMart is designed around maintainable code, reliable inventory management and a consistent shopping experience.
 
-> **Project status:** Core shopping and administration workflows are implemented. Deployment preparation is in progress. Payments use Paystack test mode; real payments and commercial deliveries are not enabled.
+> **Project status:** Core shopping and administration workflows are implemented. Staging is deployed. The public release is browse-only; orders, payments and commercial deliveries are not enabled.
 
 ## Features
 
@@ -30,7 +30,7 @@ The storefront and administrator workspace support responsive layouts, light/dar
 | Data and authentication | Supabase (PostgreSQL, Auth, Storage, RLS) |
 | Payments | Paystack test API and signed webhooks |
 | Email | Brevo SMTP; optional Resend test receipts |
-| Development and hosting | Node.js, npm, GitHub, Vercel (planned) |
+| Development and hosting | Node.js, npm, GitHub, Vercel |
 
 ## Architecture
 
@@ -62,11 +62,11 @@ Requires Node.js 24 (recommended), npm, Git and a Supabase project for testing. 
 ```powershell
 git clone https://github.com/julietmbah/novamart.git
 cd novamart
-git switch feature/admin-auth-rbac
+git switch dev
 npm ci
 ```
 
-The feature branch contains the administration and release-preparation work. Use the appropriate integration branch after it is merged.
+Use `dev` for development, `staging` for protected online testing and `main` for the public release.
 
 ### 2. Configure the environment
 
@@ -134,7 +134,7 @@ npm run build
 
 Run the local optimized application with `npm run start` after a successful build and stop any existing server on port 3001 first.
 
-The [test suite](tests/) covers authentication, role restrictions, catalogue management, stock reservations, payment handling and order fulfilment. Database verifiers and concurrency tests must be run separately against an appropriate test database. The latest recorded full regression run returned 45/45 passes before the final authentication layout correction; final integrated verification remains pending.
+The [test suite](tests/) covers authentication, role restrictions, catalogue management, stock reservations, payment handling and order fulfilment. Database verifiers and concurrency tests must be run separately against an appropriate test database. Run the full regression suite before merging release changes. Automated tests do not replace hosted verification.
 
 ## Security
 
@@ -148,7 +148,7 @@ Never commit passwords, keys, customer data or filled environment files. Success
 
 ## Deployment
 
-The planned hosting environment is Vercel with a separate Supabase project. Keep development accounts, orders and credentials isolated.
+NovaMart uses Vercel and an isolated hosted Supabase project. Keep private local development accounts, orders and credentials isolated. Staging and the initial browse-only production release share the hosted test database; changes and test accounts can affect both.
 
 1. Complete branch integration and final regression checks.
 2. Copy [config/demo.env.example](config/demo.env.example) to a private file outside the repository. Fill the two distinct project references, the hosted-test API URL and its publishable key; leave transactional flags disabled and privileged keys blank.
@@ -163,7 +163,7 @@ The planned hosting environment is Vercel with a separate Supabase project. Keep
 4. After local acceptance, configure a protected Vercel Preview with exact HTTPS authentication and callback URLs, Preview environment settings, system environment variables and the `npm run build` command.
 5. Verify hosted authentication, controlled MFA recovery, permissions, email delivery, rate limits and responsive functionality. Review privacy, image rights and the applicable hosting plan before going public.
 
-The current build guard intentionally blocks Vercel Production deployment. A reviewed release change is required before public hosting or enabling hosted test payments. Do not bypass preview protection to accept webhooks.
+The build guard permits a GitHub `main` production deployment only with explicit `NOVAMART_PUBLIC_RELEASE_APPROVED=true`, the exact production HTTPS domain, and every transactional flag disabled. Production and Preview must omit privileged credentials. Use `scripts/prepare-production-env.mjs` to create the private production configuration from the verified staging file. Keep Preview protected; expose only the production domain after verifying the hosted build. Keep the service non-commercial on the Vercel Hobby plan. Hosted order preparation and payments require a separate reviewed release. Do not bypass preview protection to accept webhooks.
 
 ## Project roadmap
 
@@ -171,7 +171,8 @@ The current build guard intentionally blocks Vercel Production deployment. A rev
 - [x] Administrator catalogue, pricing, stock and publication
 - [x] Order management, delivery tracking and security hardening
 - [x] Isolated local environment and administrator MFA
-- [ ] Final branch integration and hosted verification
+- [x] Protected staging deployment
+- [ ] Final hosted security verification
 - [ ] Approved public release
 - [ ] Future enhancements: promotions, refunds, advanced inventory and live commercial operations
 

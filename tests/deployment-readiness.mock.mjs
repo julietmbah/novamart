@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -47,6 +47,37 @@ assert.equal(automaticTarget({}),null);
 assert.equal(automaticTarget({VERCEL:'1',VERCEL_ENV:'preview'}),'preview');
 assert.equal(automaticTarget({VERCEL:'1',VERCEL_ENV:'production'}),'blocked');
 assert.equal(automaticTarget({VERCEL:'1'}),'blocked');
+const production = {...sample,
+  NOVAMART_PUBLIC_RELEASE_APPROVED:'true',
+  NOVAMART_DEMO_SITE_URL:'https://novamart-release.vercel.app',
+  NOVAMART_PAYMENT_CALLBACK_URL:'https://novamart-release.vercel.app/checkout/payment',
+};
+const gitProduction = {...production,VERCEL:'1',VERCEL_ENV:'production',VERCEL_TARGET_ENV:'production',
+  VERCEL_GIT_PROVIDER:'github',VERCEL_GIT_COMMIT_REF:'main',
+  VERCEL_PROJECT_PRODUCTION_URL:'novamart-release.vercel.app'};
+assert.deepEqual(validateDemoConfiguration(production,'production'),[]);
+assert.deepEqual(validateDemoConfiguration(gitProduction,'production'),[]);
+assert.equal(automaticTarget(gitProduction),'production');
+for (const overrides of [
+  {NOVAMART_PUBLIC_RELEASE_APPROVED:undefined}, {VERCEL_GIT_COMMIT_REF:'staging'},
+  {VERCEL_GIT_COMMIT_REF:undefined}, {VERCEL_GIT_PROVIDER:'gitlab'},
+  {VERCEL_GIT_PROVIDER:undefined}, {VERCEL_TARGET_ENV:'custom'}, {VERCEL:undefined},
+]) assert.equal(automaticTarget({...gitProduction,...overrides}),'blocked');
+assert.ok(validateDemoConfiguration({...production,NOVAMART_PUBLIC_RELEASE_APPROVED:'false'},'production').length);
+assert.ok(validateDemoConfiguration({...preview,NOVAMART_PUBLIC_RELEASE_APPROVED:'true'},'preview').length);
+assert.ok(validateDemoConfiguration({...gitProduction,VERCEL_PROJECT_PRODUCTION_URL:'other.vercel.app'},'production').length);
+assert.ok(validateDemoConfiguration({...gitProduction,VERCEL_PROJECT_PRODUCTION_URL:undefined},'production').length);
+for (const name of Object.keys(blank).filter(n=>n.startsWith('NOVAMART_ENABLE_') || n==='NOVAMART_ALLOW_LEGACY_TEST_WEBHOOK_SIGNATURE')) {
+  assert.ok(validateDemoConfiguration({...production,[name]:'true'},'production').some(e=>e.includes(name)));
+}
+for (const name of ['SUPABASE_SERVICE_ROLE_KEY','PAYSTACK_SECRET_KEY','PAYSTACK_WEBHOOK_SIGNING_SECRET','RESEND_API_KEY','NOVAMART_TEST_RECEIPT_EMAIL_ALLOWLIST','NOVAMART_RECEIPT_EMAIL_FROM']) {
+  assert.ok(validateDemoConfiguration({...production,[name]:'not-a-real-value'},'production').some(e=>e.includes('leave unset')));
+}
+assert.ok(validateDemoConfiguration({...production,NEXT_PUBLIC_SUPABASE_URL:'https://'+sample.NOVAMART_DEVELOPMENT_SUPABASE_PROJECT_REF+'.supabase.co'},'production').length);
+assert.ok(validateDemoConfiguration({...production,NOVAMART_PAYMENT_CALLBACK_URL:'https://other.vercel.app/checkout/payment'},'production').length);
+assert.match(readFileSync(join(root,'src/app/layout.tsx'),'utf8'),/NOVAMART_PUBLIC_RELEASE_APPROVED === "true"/);
+assert.match(readFileSync(join(root,'src/app/checkout/page.tsx'),'utf8'),/NOVAMART_PUBLIC_RELEASE_APPROVED === "true"/);
+console.log('PASS: explicit main-only GitHub production target, exact production domain, disabled hosted transactions, blocked credentials and browse-only UI.');
 const paid = {...sample,NOVAMART_ENABLE_ORDER_PREPARATION:'true',NOVAMART_ENABLE_TEST_PAYMENTS:'true',NOVAMART_ENABLE_TEST_INVENTORY:'true',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_'+'fixture'.repeat(4),PAYSTACK_SECRET_KEY:'sk_test_'+'fixture'.repeat(4)};
 assert.deepEqual(validateDemoConfiguration(paid,'local'),[]);
 assert.ok(validateDemoConfiguration({...paid,NOVAMART_ENABLE_TEST_WEBHOOKS:'true'},'local').length);
@@ -94,6 +125,19 @@ const pkg = JSON.parse(readFileSync(join(root,'package.json'),'utf8'));
 assert.equal(pkg.scripts.prebuild,'node scripts/check-deployment.mjs --auto');
 const temp = mkdtempSync(join(tmpdir(),'novamart-demo-test-'));
 try {
+  const stagingFile = join(temp,'staging.env');
+  const productionFile = join(temp,'production.env');
+  writeFileSync(stagingFile,Object.entries(preview).map(([k,v])=>k+'='+v).join('\n'));
+  const generate = (url='https://novamart-release.vercel.app') => spawnSync(process.execPath,[join(root,'scripts','prepare-production-env.mjs'),stagingFile,productionFile,url], {encoding:'utf8'});
+  assert.notEqual(generate(preview.NOVAMART_DEMO_SITE_URL).status,0);
+  assert.equal(existsSync(productionFile),false);
+  assert.equal(generate().status,0);
+  const produced = readFileSync(productionFile,'utf8');
+  assert.match(produced,/NOVAMART_PUBLIC_RELEASE_APPROVED=true/);
+  assert.ok(!produced.includes('PAYSTACK_SECRET_KEY='));
+  assert.ok(!produced.includes('SUPABASE_SERVICE_ROLE_KEY='));
+  assert.notEqual(generate().status,0);
+  assert.equal(readFileSync(productionFile,'utf8'),produced);
   const resultFile = join(temp,'bootstrap.sql');
   const run = () => spawnSync(process.execPath,[join(root,'scripts','prepare-demo-database.mjs'),'--output',resultFile],{encoding:'utf8'});
   assert.equal(run().status,0);
