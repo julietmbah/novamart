@@ -5,8 +5,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   parseProductListQuery, productListHref, productListRpcArgs, parseProductList,
   formatProductMoney,
-} from "../src/lib/admin/products.ts";
-import { can, parseAdminAccess } from "../src/lib/admin/access.ts";
+} from "../src/lib/admin/products/products.ts";
+import { can, parseAdminAccess } from "../src/lib/admin/auth/access.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -17,7 +17,7 @@ registerHooks({
   },
 });
 const {productFiltersFromForm, productFilterFields, createProductSearchDebouncer, PRODUCT_SEARCH_DELAY_MS} =
-  await import("../src/lib/admin/product-filter-controls.ts");
+  await import("../src/lib/admin/products/product-filter-controls.ts");
 
 const category = "a0000000-0000-4000-8000-000000000001";
 const id = "b0000000-0000-4000-8000-000000000001";
@@ -104,12 +104,12 @@ for (const [role, permissions, allowed] of roles) {
 const read = path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const root="../src/app/admin/(workspace)/products/";
 const route=read(root+"page.tsx"), loading=read(root+"loading.tsx");
-const server=read("../src/lib/admin/products-server.ts");
-const skeleton=read("../src/components/admin/admin-products-skeleton.tsx");
-const list=read("../src/components/admin/admin-product-list.tsx");
-const controls=read("../src/components/admin/product-list-controls.tsx");
+const server=read("../src/lib/admin/products/products-server.ts");
+const skeleton=read("../src/components/admin/products/admin-products-skeleton.tsx");
+const list=read("../src/components/admin/products/admin-product-list.tsx");
+const controls=read("../src/components/admin/products/product-list-controls.tsx");
 const sql=read("../supabase/migrations/20261218000200_admin_product_listing.sql");
-const overview=read("../src/components/admin/admin-overview.tsx");
+const overview=read("../src/components/admin/dashboard/admin-overview.tsx");
 assert.match(route,/await getAdminAccess\(\)/);
 assert.match(route,/if \(!can\(result\.access, "products\.manage"\)\) redirect\("\/admin\/access-denied"\)/);
 assert.match(route,/<Suspense fallback=\{<AdminProductsSkeleton\/>\}/);
@@ -137,5 +137,5 @@ for (const forbidden of ["<aside","<header","<main","AdminShell","nmad-sidebar",
 assert.match(skeleton,/role="status"[^>]*>Loading products/);
 assert.match(list,/Unable to load products/);
 assert.match(list,/No matching products/);
-assert.match(overview,/section\.phase \? "Planned module" : "Product catalogue"/);
+assert.match(overview,/section\.phase \? "Planned module" : section\.slug==="orders" \? "Order management" : "Product catalogue"/);
 console.log("PASS: product query bounds, URL encoding, pagination, strict data projection, base/variant stock, role guards, SQL grant and reservation semantics, content-only skeleton, automatic filters, and debounced search cancellation.");

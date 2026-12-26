@@ -1,14 +1,21 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, ShieldCheck } from "lucide-react";
-import AdminBrand from "@/components/admin/admin-brand";
+import AdminBrand from "@/components/admin/layout/admin-brand";
 import AuthProductImage from "@/components/auth/auth-product-image";
-import ThemeToggle from "@/components/theme-toggle";
+import ThemeToggle from "@/components/shared/theme-toggle";
 import AdminLoginForm from "./form";
 
 export const metadata: Metadata = { title: "Administrator sign in", robots: { index: false, follow: false } };
 
-export default function Page() {
+async function ResetNotice({searchParams}: {searchParams: Promise<{passwordReset?: string}>}) {
+  const {passwordReset} = await searchParams;
+  if (passwordReset === "success") return <p role="status">Password reset successfully. Sign in with your new password.</p>;
+  if (passwordReset === "signout-failed") return <p role="alert">Password updated, but not all sessions could be signed out. Contact your store administrator.</p>;
+  return null;
+}
+export default function Page({searchParams}: {searchParams: Promise<{passwordReset?: string}>}) {
   return (
     <main className="nmad-login">
       <aside className="nmad-login-visual">
@@ -19,7 +26,7 @@ export default function Page() {
           <p>Manage the NovaMart catalogue, orders and customer experience in your administration workspace.</p>
           <div className="nmad-login-photo"><AuthProductImage name="workspace" wide /></div>
         </div>
-        <div className="nmad-login-caption"><LockKeyhole size={17} aria-hidden="true" /> Access is restricted to unauthorized administrators.</div>
+        <div className="nmad-login-caption"><LockKeyhole size={17} aria-hidden="true" /> Access is restricted to authorized administrators.</div>
       </aside>
       <section className="nmad-login-main">
         <header className="nmad-login-top">
@@ -30,7 +37,8 @@ export default function Page() {
         <div className="nmad-login-content">
           <div className="nmad-login-lock"><LockKeyhole size={27} strokeWidth={1.8} aria-hidden="true" /></div>
           <h1>Welcome back.</h1>
-          <p>Sign in with your administrator account to continue.</p>
+          <p>Sign in with your administrator account to continue to security verification.</p>
+          <Suspense fallback={null}><ResetNotice searchParams={searchParams}/></Suspense>
           <AdminLoginForm />
           <div className="nmad-login-support"><ShieldCheck size={20} aria-hidden="true" /><span>Only authorized NovaMart administrators can access this portal. Contact your store administrator if you need access.</span></div>
         </div>

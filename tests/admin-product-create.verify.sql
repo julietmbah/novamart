@@ -1,4 +1,5 @@
--- Phase 7.4.2 database verification. Run the complete script in the development
+-- After Phase 9.4.1: trusted SQL Editor fixtures simulate signed MFA claims.
+-- Phase 7.4.2 database verification, updated for Phase 7.4.5.1 automatic SKUs. Run the complete script in the development
 -- SQL Editor after the migration. All verification drafts and audit rows roll back.
 BEGIN;
 DO $test$
@@ -50,7 +51,8 @@ BEGIN
 
   EXECUTE 'SET LOCAL ROLE authenticated';
   PERFORM set_config('request.jwt.claim.sub',v_super::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
 
   v_options:=public.admin_product_form_options();
   IF NOT (v_options->'categories' @> jsonb_build_array(jsonb_build_object('id',v_category)))
@@ -58,25 +60,26 @@ BEGIN
     OR v_options - ARRAY['categories','subcategories','brands'] <> '{}'::jsonb
   THEN RAISE EXCEPTION 'FAIL: form options'; END IF;
 
-  v_product:=public.admin_create_product_draft('Verification draft',lower(v_sku),upper(v_slug),
+  v_product:=public.admin_create_product_draft('Verification draft',NULL,upper(v_slug),
     v_category,v_subcategory,'Verification','Short test','Temporary test product',125001,150000,9,2);
   v_created:=(v_product->>'id')::uuid;
   IF v_created IS NULL OR v_product->>'status' IS DISTINCT FROM 'draft'
-    OR v_product->>'sku' IS DISTINCT FROM v_sku OR v_product->>'slug' IS DISTINCT FROM v_slug
+    OR coalesce(v_product->>'sku','') !~ '^NM-[0-9]{6,19}$' OR v_product->>'slug' IS DISTINCT FROM v_slug
     OR v_product - ARRAY['id','name','sku','slug','status'] <> '{}'::jsonb
   THEN RAISE EXCEPTION 'FAIL: creation result'; END IF;
 
+  v_sku:=v_product->>'sku';
   v_duplicate_found:=false;
   BEGIN
     PERFORM public.admin_create_product_draft('Duplicate SKU',lower(v_sku),v_slug||'-sku',
       v_category,NULL,NULL,NULL,'test',100,NULL,0,5);
-  EXCEPTION WHEN unique_violation THEN v_duplicate_found:=SQLERRM='ADMIN_PRODUCT_DUPLICATE_SKU';
+  EXCEPTION WHEN invalid_parameter_value THEN v_duplicate_found:=SQLERRM='ADMIN_SKU_AUTOMATIC';
   END;
   IF NOT v_duplicate_found THEN RAISE EXCEPTION 'FAIL: duplicate SKU not rejected'; END IF;
 
   v_duplicate_found:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Duplicate slug',v_sku||'-SLUG',upper(v_slug),
+    PERFORM public.admin_create_product_draft('Duplicate slug',NULL,upper(v_slug),
       v_category,NULL,NULL,NULL,'test',100,NULL,0,5);
   EXCEPTION WHEN unique_violation THEN v_duplicate_found:=SQLERRM='ADMIN_PRODUCT_DUPLICATE_SLUG';
   END;
@@ -87,14 +90,14 @@ BEGIN
     BEGIN
       PERFORM public.admin_create_product_draft('Variant code conflict',v_existing_variant_sku,v_slug||'-variant',
         v_category,NULL,NULL,NULL,'test',100,NULL,0,5);
-    EXCEPTION WHEN unique_violation THEN v_duplicate_found:=SQLERRM='ADMIN_PRODUCT_DUPLICATE_SKU';
+    EXCEPTION WHEN invalid_parameter_value THEN v_duplicate_found:=SQLERRM='ADMIN_SKU_AUTOMATIC';
     END;
     IF NOT v_duplicate_found THEN RAISE EXCEPTION 'FAIL: existing variant SKU accepted'; END IF;
   END IF;
 
   v_denied:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Invalid price',v_sku||'-PRICE',v_slug||'-price',
+    PERFORM public.admin_create_product_draft('Invalid price',NULL,v_slug||'-price',
       v_category,NULL,NULL,NULL,'test',100,90,0,5);
   EXCEPTION WHEN invalid_parameter_value THEN v_denied:=SQLERRM='ADMIN_PRODUCT_INVALID_INPUT';
   END;
@@ -102,7 +105,7 @@ BEGIN
 
   v_denied:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Invalid stock',v_sku||'-STOCK',v_slug||'-stock',
+    PERFORM public.admin_create_product_draft('Invalid stock',NULL,v_slug||'-stock',
       v_category,NULL,NULL,NULL,'test',100,NULL,-1,5);
   EXCEPTION WHEN invalid_parameter_value THEN v_denied:=SQLERRM='ADMIN_PRODUCT_INVALID_INPUT';
   END;
@@ -110,7 +113,7 @@ BEGIN
 
   v_denied:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Invalid category',v_sku||'-CAT',v_slug||'-cat',
+    PERFORM public.admin_create_product_draft('Invalid category',NULL,v_slug||'-cat',
       gen_random_uuid(),NULL,NULL,NULL,'test',100,NULL,0,5);
   EXCEPTION WHEN invalid_parameter_value THEN v_denied:=SQLERRM='ADMIN_PRODUCT_INVALID_CATEGORY';
   END;
@@ -118,7 +121,7 @@ BEGIN
 
   v_denied:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Invalid subcategory',v_sku||'-SUB',v_slug||'-sub',
+    PERFORM public.admin_create_product_draft('Invalid subcategory',NULL,v_slug||'-sub',
       v_category,gen_random_uuid(),NULL,NULL,'test',100,NULL,0,5);
   EXCEPTION WHEN invalid_parameter_value THEN v_denied:=SQLERRM='ADMIN_PRODUCT_INVALID_SUBCATEGORY';
   END;
@@ -127,7 +130,8 @@ BEGIN
   -- Test current verified administrator memberships without creating new accounts.
   FOR v_member IN SELECT value FROM jsonb_array_elements(v_admins) LOOP
     PERFORM set_config('request.jwt.claim.sub',v_member->>'id',true);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_member->>'id','role','authenticated')::text,true);
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_member->>'id','role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+    PERFORM public.admin_record_signin();
     v_allowed:=(v_member->>'role') IN ('super_admin','store_admin','product_manager');
     v_denied:=false;
     BEGIN PERFORM public.admin_product_form_options(); EXCEPTION WHEN insufficient_privilege THEN v_denied:=true; END;
@@ -139,7 +143,7 @@ BEGIN
       v_role_sku:=v_sku||'-'||replace(upper(v_member->>'role'),'_','-');
       v_denied:=false;
       BEGIN
-        PERFORM public.admin_create_product_draft('Role verification draft',v_role_sku,lower(v_role_sku),
+        PERFORM public.admin_create_product_draft('Role verification draft',NULL,lower(v_role_sku),
           v_category,NULL,NULL,NULL,'Temporary test',100,NULL,0,5);
       EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
       END;
@@ -149,13 +153,14 @@ BEGIN
   END LOOP;
 
   PERFORM set_config('request.jwt.claim.sub',v_customer::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
   v_denied:=false;
   BEGIN PERFORM public.admin_product_form_options(); EXCEPTION WHEN insufficient_privilege THEN v_denied:=true; END;
   IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: ordinary customer obtained form options'; END IF;
   v_denied:=false;
   BEGIN
-    PERFORM public.admin_create_product_draft('Customer attempt',v_sku||'-CUSTOMER',v_slug||'-customer',
+    PERFORM public.admin_create_product_draft('Customer attempt',NULL,v_slug||'-customer',
       v_category,NULL,NULL,NULL,'test',100,NULL,0,5);
   EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
   END;

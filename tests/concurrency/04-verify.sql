@@ -2,7 +2,7 @@
 DO $test$
 DECLARE pid uuid; oa uuid; ob uuid;
 BEGIN
-  SELECT id INTO STRICT pid FROM public.products WHERE slug='nm-concurrency-lamp-582-f6a7e2' AND sku='NM-CONCURRENCY-582-F6A7E2';
+  SELECT id INTO STRICT pid FROM public.products WHERE slug='nm-concurrency-lamp-582-f6a7e2' AND sku LIKE 'NM-CONCURRENCY-582-%' AND name='Concurrency Test Lamp 582' AND description='Temporary isolated concurrency test fixture';
   SELECT id INTO STRICT oa FROM public.orders WHERE checkout_key='fa582001-0000-4000-8000-000000000001' AND contact_email='nm-concurrency-582@example.com';
   SELECT id INTO STRICT ob FROM public.orders WHERE checkout_key='fa582001-0000-4000-8000-000000000002' AND contact_email='nm-concurrency-582@example.com';
   IF (SELECT stock_quantity FROM public.products WHERE id=pid) IS DISTINCT FROM 4 OR

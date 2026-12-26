@@ -1,5 +1,7 @@
+-- After Phase 9.4.1: trusted SQL Editor fixtures simulate signed MFA claims.
 -- Run as one block in the Supabase SQL Editor after the Phase 7.3 migration.
--- Read-only verification. No users, roles, orders, stock or payment rows are modified.
+-- Rollback-only verification. Temporary staff session grants and audit events are rolled back. No users, roles, orders, stock or payment rows are modified.
+BEGIN;
 DO $test$
 DECLARE
   super_id uuid;
@@ -71,7 +73,8 @@ BEGIN
 
   EXECUTE 'SET LOCAL ROLE authenticated';
   PERFORM set_config('request.jwt.claim.sub',super_id::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',super_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',super_id,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
 
   FOREACH n IN ARRAY ARRAY[7,30,90] LOOP
     r := public.admin_dashboard_analytics(n);
@@ -108,7 +111,8 @@ BEGIN
   -- Verify the permission projection for one existing member of each role.
   FOR member IN SELECT value FROM jsonb_array_elements(admins) LOOP
     PERFORM set_config('request.jwt.claim.sub',member->>'id',true);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',member->>'id','role','authenticated')::text,true);
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',member->>'id','role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+    PERFORM public.admin_record_signin();
     r := public.admin_dashboard_analytics(7);
     reports := public.admin_has_permission('reports.read');
     pay_detail := public.admin_has_permission('payments.manage');
@@ -126,7 +130,8 @@ BEGIN
   END LOOP;
 
   PERFORM set_config('request.jwt.claim.sub',customer_id::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',customer_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',customer_id,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
   denied:=false;
   BEGIN PERFORM public.admin_dashboard_analytics(30); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL: ordinary customer gained analytics access'; END IF;
@@ -141,3 +146,5 @@ BEGIN
   RAISE NOTICE 'PASS: dashboard totals, 7/30/90 day ranges, data minimization, % existing administrator role(s), customer denial and anonymous denial.',jsonb_array_length(admins);
 END;
 $test$;
+
+ROLLBACK;

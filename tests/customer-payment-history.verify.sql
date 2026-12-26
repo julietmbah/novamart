@@ -12,13 +12,13 @@ BEGIN
       (private.checkout_test_receipt_payload(o.id,p.provider_reference) IS NOT NULL
         AND p.provider_reference ~ '^NMTEST-[a-f0-9]{32}$') AS receipt_expected
     FROM public.payments p JOIN public.orders o ON o.id=p.order_id
-      JOIN auth.users u ON u.id=o.user_id AND u.email_confirmed_at IS NOT NULL
+      JOIN auth.users u ON u.id=o.user_id AND u.email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id)
     WHERE p.environment='test' AND p.currency='NGN' AND o.currency='NGN'
     ORDER BY (p.status='success' AND o.payment_status='paid' AND o.inventory_finalized_at IS NOT NULL) DESC,
       p.created_at DESC,p.id DESC LIMIT 1
   )
   SELECT s.*,
-    (SELECT u.id FROM auth.users u WHERE u.email_confirmed_at IS NOT NULL AND u.id<>s.user_id ORDER BY u.id LIMIT 1) AS other_user,
+    (SELECT u.id FROM auth.users u WHERE u.email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) AND u.id<>s.user_id ORDER BY u.id LIMIT 1) AS other_user,
     (SELECT count(*) FROM public.payments p JOIN public.orders o ON o.id=p.order_id WHERE o.user_id=s.user_id
       AND p.environment='test' AND p.currency='NGN' AND o.currency='NGN') AS expected_total
   INTO x FROM sample s;

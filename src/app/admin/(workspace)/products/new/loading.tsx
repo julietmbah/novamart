@@ -1,4 +1,4 @@
-import AdminProductCreateSkeleton from "@/components/admin/admin-product-create-skeleton";
+import AdminProductCreateSkeleton from "@/components/admin/products/admin-product-create-skeleton";
 
 export default function Loading() {
   return <AdminProductCreateSkeleton/>;

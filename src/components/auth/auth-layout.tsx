@@ -1,7 +1,8 @@
+import styles from "./auth-fields.module.css";
 import AuthProductImage, { type AuthPhoto } from "./auth-product-image";
 import type { ReactNode } from "react";
 import { ShoppingBag } from "lucide-react";
-import Navbar from "@/components/navbar";
+import Navbar from "@/components/shared/navbar";
 
 type AuthLayoutProps = {
   title: string;
@@ -16,7 +17,7 @@ export default function AuthLayout({ title, description, children, variant, imag
   return (
     <div id="top" className="nm-store flex min-h-dvh flex-col bg-background">
       <Navbar />
-      <main id="main-content" className="flex flex-1 items-center justify-center px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main id="main-content" tabIndex={-1} className="flex flex-1 items-center justify-center px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
         <div className="grid w-full max-w-6xl min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm lg:grid-cols-2 lg:rounded-3xl">
           <aside className="hidden min-w-0 flex-col justify-center bg-seafoam p-8 lg:flex xl:p-12">
             <div className="mb-6">
@@ -40,7 +41,7 @@ export default function AuthLayout({ title, description, children, variant, imag
             <p className="mt-6 text-sm font-medium text-primary">Shop smarter. Live better.</p>
           </aside>
           <section className="flex min-w-0 items-center justify-center p-4 sm:p-8 lg:p-10 xl:p-12">
-            <div className="w-full max-w-md min-w-0">
+            <div className={`w-full max-w-md min-w-0 ${styles.formContent}`}>
               <div className="mb-6 sm:mb-8">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-seafoam text-primary"><ShoppingBag size={24} aria-hidden="true" /></div>
                 <h1 className="font-heading text-2xl leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">{title}</h1>

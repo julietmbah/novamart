@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { AlertCircle, ArrowRight, Eye, EyeOff, LoaderCircle, Mail } from "lucide-react";
-import { adminLogin } from "@/lib/admin/actions";
+import { adminLogin } from "@/lib/admin/auth/actions";
 
 export default function AdminLoginForm() {
   const [message, action, pending] = useActionState(adminLogin, "");

@@ -1,6 +1,7 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
 import { z } from 'zod';
-import { currentUser,fail,paymentConfig,provider,reply,validRequest } from '@/lib/checkout/payment-server';
-import { checkedPayment,referencePattern,expiredTestRestartAllowed } from '@/lib/checkout/payment';
+import { currentUser,fail,paymentConfig,provider,reply,validRequest } from '@/lib/checkout/payments/payment-server';
+import { checkedPayment,referencePattern,expiredTestRestartAllowed } from '@/lib/checkout/payments/payment';
 
 const schema=z.object({key:z.uuid(),reference:z.string().regex(referencePattern),recovery:z.boolean().optional()});
 
@@ -8,8 +9,10 @@ export async function POST(request:Request){
   if(!validRequest(request))return fail('Please refresh the page and try again.',403);
   const config=paymentConfig();if(!config)return fail('Test payments are not available right now.',503);
   try{
-    const raw=await request.text();if(raw.length>2000)return fail('We couldn’t find this payment.');
-    const parsed=schema.safeParse(JSON.parse(raw));if(!parsed.success)return fail('We couldn’t find this payment.');
+    let input:unknown;
+    try {input=JSON.parse(await readBoundedText(request,2000));}
+    catch(error){return fail('We couldn’t find this payment.',error instanceof RequestBodyLimitError?413:400);}
+    const parsed=schema.safeParse(input);if(!parsed.success)return fail('We couldn’t find this payment.');
     const user=await currentUser();const {key,reference,recovery}=parsed.data;
     const {data:order,error:orderError}=await config.service.from('orders').select('id,total_kobo,user_id').eq('checkout_key',key).maybeSingle();
     if(orderError)throw orderError;

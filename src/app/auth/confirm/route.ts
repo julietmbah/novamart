@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { customerSessionAllowed } from "@/lib/auth/customer-identity";
 
 export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
@@ -12,7 +13,12 @@ export async function GET(request: NextRequest) {
     try {
       const supabase = await createClient();
       const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-      if (!error) destination.pathname = "/auth/verified";
+      if (!error) {
+        try {
+          if (await customerSessionAllowed(supabase)) destination.pathname = "/auth/verified";
+          else { await supabase.auth.signOut({scope:"local"}); destination.pathname = "/admin/login"; }
+        } catch { await supabase.auth.signOut({scope:"local"}); }
+      }
     } catch {
       // Do not expose credentials, tokens or raw provider errors.
     }

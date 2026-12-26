@@ -7,8 +7,8 @@ registerHooks({
     return nextResolve(specifier,context);
   },
 });
-const {isProductId,parseEditableProduct,validateProductEdit,parseEditedProduct,productEditFailure}=await import("../src/lib/admin/product-edit.ts");
-const {can,parseAdminAccess}=await import("../src/lib/admin/access.ts");
+const {isProductId,parseEditableProduct,validateProductEdit,parseEditedProduct,productEditFailure}=await import("../src/lib/admin/products/product-edit.ts");
+const {can,parseAdminAccess}=await import("../src/lib/admin/auth/access.ts");
 const id="a0000000-0000-4000-8000-000000000001", category="a0000000-0000-4000-8000-000000000002";
 const version="0123456789abcdef0123456789abcdef";
 const snapshot={id,status:"draft",version,name:"Classic headphones",sku:"NM-TEST-001",slug:"classic-headphones",
@@ -34,17 +34,17 @@ form.set("status","active");
 form.set("has_variants","true");
 const valid=validateProductEdit(form);
 assert.equal(valid.ok,true);
-assert.deepEqual(valid.args,{p_name:"Updated headphones",p_sku:"NM-TEST-001",p_slug:"classic-headphones",
+assert.deepEqual(valid.args,{p_name:"Updated headphones",p_sku:null,p_slug:"classic-headphones",
   p_category:category,p_subcategory:null,p_brand:"NovaSound",p_short_description:null,p_description:snapshot.description,
   p_product_id:id,p_expected_version:version});
-for (const [key,invalid] of [["productId","bad"],["version","bad"],["name"," "],["sku","bad code"],["slug","bad--slug"],
+for (const [key,invalid] of [["productId","bad"],["version","bad"],["name"," "],["slug","bad--slug"],
   ["category","bad"],["subcategory","bad"],["brand","x".repeat(101)],["shortDescription","x".repeat(301)],["description",""]]) {
   const old=form.get(key); form.set(key,invalid); assert.equal(validateProductEdit(form).ok,false,key); form.set(key,old);
 }
 form.set("brand",new Blob(["file"]),"brand.txt"); assert.equal(validateProductEdit(form).ok,false);
-const result={id,name:valid.args.p_name,sku:valid.args.p_sku,slug:valid.args.p_slug,status:"draft"};
+const result={id,name:valid.args.p_name,sku:snapshot.sku,slug:valid.args.p_slug,status:"draft"};
 assert.deepEqual(parseEditedProduct(result,valid.args),result);
-for(const bad of [{id:category},{name:"unrelated"},{sku:"different"},{slug:"different"},{status:"deleted"},{price:1}]) assert.throws(()=>parseEditedProduct({...result,...bad},valid.args));
+for(const bad of [{id:category},{name:"unrelated"},{sku:""},{slug:"different"},{status:"deleted"},{price:1}]) assert.throws(()=>parseEditedProduct({...result,...bad},valid.args));
 assert.equal(productEditFailure({code:"P0001",message:"ADMIN_PRODUCT_EDIT_CONFLICT"}).conflict,true);
 assert.equal(productEditFailure({code:"P0002",message:"ADMIN_PRODUCT_NOT_FOUND"}).conflict,true);
 for (const [code,message,field] of [["23505","ADMIN_PRODUCT_DUPLICATE_SKU","sku"],["23505","ADMIN_PRODUCT_DUPLICATE_SLUG","slug"],
@@ -63,10 +63,10 @@ for (const [role,permissions,allowed] of [
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const root="../src/app/admin/(workspace)/products/[productId]/edit/";
 const page=read(root+"page.tsx"),loading=read(root+"loading.tsx");
-const action=read("../src/lib/admin/product-edit-action.ts"),server=read("../src/lib/admin/product-edit-server.ts");
-const component=read("../src/components/admin/admin-product-edit-form.tsx");
-const skeleton=read("../src/components/admin/admin-product-edit-skeleton.tsx");
-const list=read("../src/components/admin/admin-product-list.tsx");
+const action=read("../src/lib/admin/products/product-edit-action.ts"),server=read("../src/lib/admin/products/product-edit-server.ts");
+const component=read("../src/components/admin/products/admin-product-edit-form.tsx");
+const skeleton=read("../src/components/admin/products/admin-product-edit-skeleton.tsx");
+const list=read("../src/components/admin/products/admin-product-list.tsx");
 const sql=read("../supabase/migrations/20261218000400_admin_edit_product_info.sql");
 assert.match(page,/await getAdminAccess\(\)/);
 assert.match(page,/!can\(result.access, "products.manage"\)/);

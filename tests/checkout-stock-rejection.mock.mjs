@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 async function load(path){const source=readFileSync(new URL(path,import.meta.url),'utf8');const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);}
-const {paymentRequest,PaymentRequestError}=await load('../src/lib/checkout/payment.ts');
-const {orderAttemptKey,resetMatchingOrderAttempt}=await load('../src/lib/checkout/order.ts');
+const {paymentRequest,PaymentRequestError}=await load('../src/lib/checkout/payments/payment.ts');
+const {orderAttemptKey,resetMatchingOrderAttempt}=await load('../src/lib/checkout/orders/order.ts');
 const code='STOCK_UNAVAILABLE';
 async function check(path,status,body,expected){const old=globalThis.fetch;try{globalThis.fetch=async()=>Response.json(body,{status});await assert.rejects(paymentRequest(path,{}),e=>e instanceof PaymentRequestError&&e.code===expected);}finally{globalThis.fetch=old;}}
 const cases=[

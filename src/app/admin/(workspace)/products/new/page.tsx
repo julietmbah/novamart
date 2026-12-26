@@ -3,11 +3,11 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CircleAlert } from "lucide-react";
-import { can, type AdminAccess } from "@/lib/admin/access";
-import { getAdminAccess } from "@/lib/admin/server";
-import { loadProductFormOptions } from "@/lib/admin/product-create-server";
-import AdminProductCreateForm from "@/components/admin/admin-product-create-form";
-import AdminProductCreateSkeleton from "@/components/admin/admin-product-create-skeleton";
+import { can, type AdminAccess } from "@/lib/admin/auth/access";
+import { getAdminAccess } from "@/lib/admin/auth/server";
+import { loadProductFormOptions } from "@/lib/admin/products/product-create-server";
+import AdminProductCreateForm from "@/components/admin/products/admin-product-create-form";
+import AdminProductCreateSkeleton from "@/components/admin/products/admin-product-create-skeleton";
 
 async function ProductForm({access}: {access: AdminAccess}) {
   const options = await loadProductFormOptions(access);
@@ -24,6 +24,7 @@ export default async function Page() {
   await connection();
   const result = await getAdminAccess();
   if (result.status === "anonymous") redirect("/admin/login");
+  if (result.status === "mfa_required") redirect("/admin/mfa");
   if (result.status === "denied") redirect("/admin/access-denied");
   if (!can(result.access, "products.manage")) redirect("/admin/access-denied");
   return <Suspense fallback={<AdminProductCreateSkeleton/>}><ProductForm access={result.access}/></Suspense>;

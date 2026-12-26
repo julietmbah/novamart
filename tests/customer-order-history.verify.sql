@@ -72,7 +72,7 @@ BEGIN
 
         JOIN auth.users u
             ON u.id = o.user_id
-            AND u.email_confirmed_at IS NOT NULL
+            AND u.email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id)
 
         ORDER BY
             (
@@ -91,7 +91,7 @@ BEGIN
         (
             SELECT u.id
             FROM auth.users u
-            WHERE u.email_confirmed_at IS NOT NULL
+            WHERE u.email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id)
             AND u.id <> s.user_id
             ORDER BY u.id
             LIMIT 1

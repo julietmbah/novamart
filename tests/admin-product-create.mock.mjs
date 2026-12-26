@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import {
   initialProductDraft, readProductDraft, makeProductSlug, parseNairaToKobo, validateProductDraft,
   parseProductFormOptions, parseCreatedProduct, productDraftFailure,
-} from "../src/lib/admin/product-create.ts";
-import { can, parseAdminAccess } from "../src/lib/admin/access.ts";
+} from "../src/lib/admin/products/product-create.ts";
+import { can, parseAdminAccess } from "../src/lib/admin/auth/access.ts";
 
 const category = "a0000000-0000-4000-8000-000000000001";
 const subcategory = "a0000000-0000-4000-8000-000000000002";
@@ -26,14 +26,14 @@ const fields = {...initialProductDraft,name:" Café Cotton T-Shirt ",sku:"nm-dra
   price:"8500.05",compareAtPrice:"10000",stock:"12",lowStockThreshold:"5"};
 const valid = validateProductDraft(fields);
 assert.equal(valid.ok,true);
-assert.deepEqual(valid.args,{p_name:"Café Cotton T-Shirt",p_sku:"NM-DRAFT-001",p_slug:"cafe-cotton-t-shirt",
+assert.deepEqual(valid.args,{p_name:"Café Cotton T-Shirt",p_sku:null,p_slug:"cafe-cotton-t-shirt",
   p_category:category,p_subcategory:subcategory,p_brand:"Nova",p_short_description:"Cotton",p_description:"A soft cotton shirt.",
   p_price:850005,p_compare_at_price:1000000,p_stock:12,p_low_stock_threshold:5});
 const emptyOptional = validateProductDraft({...fields,subcategory:"",brand:" ",shortDescription:"",compareAtPrice:""});
 assert.equal(emptyOptional.ok,true);
 for (const key of ["p_subcategory","p_brand","p_short_description","p_compare_at_price"]) assert.equal(emptyOptional.args[key],null);
 for (const [name,value] of [
-  ["name"," "],["name","a"],["name","a".repeat(201)],["sku","bad code"],["sku","-code"],
+  ["name"," "],["name","a"],["name","a".repeat(201)],
   ["slug","../admin"],["slug","x--y"],["category","invalid"],["subcategory","invalid"],
   ["brand","x".repeat(101)],["shortDescription","x".repeat(301)],["description"," "],
   ["description","x".repeat(5001)],["description","a\u0000b"],["price","0"],["price","1e3"],
@@ -48,7 +48,8 @@ for (const [name,value] of [
 const form = new FormData();
 for (const [key,value] of Object.entries(fields)) form.set(key,value);
 for (const [key,value] of Object.entries({status:"active",currency:"USD",is_featured:"true",user_id:"forged",has_variants:"true"})) form.set(key,value);
-assert.deepEqual(readProductDraft(form),fields);
+assert.deepEqual(readProductDraft(form),{...fields,sku:""});
+assert.equal(validateProductDraft({...fields,sku:"forged code"}).args.p_sku,null);
 assert.equal(validateProductDraft(readProductDraft(new FormData())).ok,false);
 assert.ok(!Object.keys(valid.args).some(key=>/status|currency|user_id|featured|has_variants/.test(key)));
 
@@ -61,7 +62,7 @@ for (const value of [
   {...options,subcategories:[{id:subcategory,categoryId:productId,name:"Wrong"}]},
   {...options,brands:["a".repeat(101)]}, {...options,brands:Array(201).fill("X")},
 ]) assert.throws(()=>parseProductFormOptions(value));
-const created={id:productId,name:valid.args.p_name,sku:valid.args.p_sku,slug:valid.args.p_slug,status:"draft"};
+const created={id:productId,name:valid.args.p_name,sku:"NM-000001",slug:valid.args.p_slug,status:"draft"};
 assert.deepEqual(parseCreatedProduct(created,valid.args),created);
 for (const change of [{status:"active"},{sku:"other"},{slug:"other"},{id:"bad"},{secret:"bad"}]) {
   assert.throws(()=>parseCreatedProduct({...created,...change},valid.args));
@@ -88,11 +89,11 @@ for (const [role,permissions,allowed] of [
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const root="../src/app/admin/(workspace)/products/new/";
 const page=read(root+"page.tsx"), loading=read(root+"loading.tsx");
-const formCode=read("../src/components/admin/admin-product-create-form.tsx");
-const skeleton=read("../src/components/admin/admin-product-create-skeleton.tsx");
-const action=read("../src/lib/admin/product-create-action.ts");
-const server=read("../src/lib/admin/product-create-server.ts");
-const list=read("../src/components/admin/admin-product-list.tsx");
+const formCode=read("../src/components/admin/products/admin-product-create-form.tsx");
+const skeleton=read("../src/components/admin/products/admin-product-create-skeleton.tsx");
+const action=read("../src/lib/admin/products/product-create-action.ts");
+const server=read("../src/lib/admin/products/product-create-server.ts");
+const list=read("../src/components/admin/products/admin-product-list.tsx");
 const migration=read("../supabase/migrations/20261218000300_admin_create_product_draft.sql");
 assert.match(page,/await getAdminAccess\(\)/);
 assert.match(page,/!can\(result.access, "products.manage"\)/);

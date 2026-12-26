@@ -1,5 +1,7 @@
+-- After Phase 9.4.1: trusted SQL Editor fixtures simulate signed MFA claims.
 -- Run the whole script in the development Supabase SQL Editor AFTER Phase 7.4.1.
 -- Read-only verification: no catalogue, stock, membership or order writes.
+BEGIN;
 DO $test$
 DECLARE
   super_id uuid;
@@ -91,7 +93,8 @@ BEGIN
 
   EXECUTE 'SET LOCAL ROLE authenticated';
   PERFORM set_config('request.jwt.claim.sub',super_id::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',super_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',super_id,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
 
   FOREACH page_size IN ARRAY ARRAY[10,20,50] LOOP
     result := public.admin_list_products(p_page_size=>page_size);
@@ -170,14 +173,16 @@ BEGIN
 
   FOR member IN SELECT value FROM jsonb_array_elements(admins) LOOP
     PERFORM set_config('request.jwt.claim.sub',member->>'id',true);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',member->>'id','role','authenticated')::text,true);
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',member->>'id','role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+    PERFORM public.admin_record_signin();
     allowed:=(member->>'role') IN ('super_admin','store_admin','product_manager');
     denied:=false;
     BEGIN PERFORM public.admin_list_products(); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
     IF denied=allowed THEN RAISE EXCEPTION 'FAIL: product access for role %',member->>'role'; END IF;
   END LOOP;
   PERFORM set_config('request.jwt.claim.sub',customer_id::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',customer_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',customer_id,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
   denied:=false;
   BEGIN PERFORM public.admin_list_products(); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL: customer gained product listing access'; END IF;
@@ -191,3 +196,5 @@ BEGIN
   RAISE NOTICE 'PASS: listing counts, pagination, search, filters, inventory and price, % administrator role(s), customer and anonymous denial.',jsonb_array_length(admins);
 END;
 $test$;
+
+ROLLBACK;

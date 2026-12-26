@@ -2,8 +2,8 @@
 import { useRef,useState,type FormEvent } from 'react';
 import Link from 'next/link';
 import { loginForCheckout } from '@/lib/auth/checkout-login';
-import type { DeliveryDetails } from '@/lib/checkout/delivery';
-import type { CheckoutHandoff } from '@/lib/checkout/addresses';
+import type { DeliveryDetails } from '@/lib/checkout/shipping/delivery';
+import type { CheckoutHandoff } from '@/lib/checkout/shipping/addresses';
 export default function CheckoutSignIn({details,onSignedIn,onCancel}:{details:DeliveryDetails;onSignedIn:(handoff:CheckoutHandoff|null)=>void;onCancel:()=>void}){
   const [email,setEmail]=useState(details.email);const [password,setPassword]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const lock=useRef(false);
   async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setError('');try{const result=await loginForCheckout({email,password});if(!result.ok){setError(result.message);return;}setPassword('');onSignedIn(result.userId&&result.email&&result.email.toLowerCase()===details.email.trim().toLowerCase()?{userId:result.userId,details:{...details}}:null);}catch{setError('We couldn’t sign you in. Please try again.');}finally{lock.current=false;setBusy(false);}}

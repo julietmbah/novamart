@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {can,parseAdminAccess} from '../src/lib/admin/access.ts';
+import {can,parseAdminAccess} from '../src/lib/admin/auth/access.ts';
 assert.equal(parseAdminAccess(null),null);
 assert.equal(parseAdminAccess({role:'customer',permissions:['*']}),null);
 assert.equal(parseAdminAccess({role:'analyst',permissions:['*']}),null);

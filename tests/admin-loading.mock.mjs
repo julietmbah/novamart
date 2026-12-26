@@ -9,8 +9,8 @@ const overview = read(root + "page.tsx");
 const modulePage = read(root + "[section]/page.tsx");
 const dashboardLoading = read(root + "loading.tsx");
 const moduleLoading = read(root + "[section]/loading.tsx");
-const shell = read("../src/components/admin/admin-shell.tsx");
-const skeleton = read("../src/components/admin/admin-skeleton.tsx");
+const shell = read("../src/components/admin/layout/admin-shell.tsx");
+const skeleton = read("../src/components/admin/layout/admin-skeleton.tsx");
 const css = read("../src/app/globals.css");
 const login = read("../src/app/admin/login/form.tsx");
 

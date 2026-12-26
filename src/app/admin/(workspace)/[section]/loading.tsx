@@ -1,4 +1,4 @@
-import AdminSkeleton from "@/components/admin/admin-skeleton";
+import AdminSkeleton from "@/components/admin/layout/admin-skeleton";
 
 export default function Loading() {
   return <AdminSkeleton variant="module" />;

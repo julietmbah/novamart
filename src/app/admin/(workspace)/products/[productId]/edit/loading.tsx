@@ -1,3 +1,3 @@
-import AdminProductEditSkeleton from "@/components/admin/admin-product-edit-skeleton";
+import AdminProductEditSkeleton from "@/components/admin/products/admin-product-edit-skeleton";
 
 export default function Loading() { return <AdminProductEditSkeleton/>; }

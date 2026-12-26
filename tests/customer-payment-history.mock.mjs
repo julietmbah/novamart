@@ -1,9 +1,10 @@
+import { readBoundedText, RequestBodyLimitError } from '../src/lib/security/request-body.ts';
 // Node 24 local contracts. No Supabase credentials or real payments.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-const src=stripTypeScriptTypes(read('../src/lib/checkout/payment-history.ts'),{mode:'transform'});
+const src=stripTypeScriptTypes(read('../src/lib/checkout/payments/payment-history.ts'),{mode:'transform'});
 const {parsePaymentHistory,parsePaymentHistoryQuery,paymentHistoryPageSize}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 const orderNumber='NM-'+'A'.repeat(32),reference='NMTEST-'+'a'.repeat(32);
 const date='2026-12-17T00:00:00.000Z';
@@ -29,8 +30,10 @@ console.log('PASS: strict search input, test-only records, response allowlist, a
 const route=stripTypeScriptTypes(read('../src/app/api/account/payments/route.ts'),{mode:'transform'}).replace(/^import .*;\s*$/gm,'').replace('export async function POST','async function POST');
 let user={id:'customer-a',email_confirmed_at:date},calls=[],dbResult=history,dbError=null;
 const createClient=async()=>({auth:{getUser:async()=>({data:{user},error:null})},rpc:async(name,args)=>{calls.push({name,args});return {data:dbResult,error:dbError};}});
-const POST=new Function('NextResponse','createClient','parsePaymentHistory','parsePaymentHistoryQuery','paymentHistoryPageSize',route+'\nreturn POST;')(
-  {json:(body,opts)=>Response.json(body,opts)},createClient,parsePaymentHistory,parsePaymentHistoryQuery,paymentHistoryPageSize);
+let staff=false;
+const getCustomerUser=async db=>staff?{data:{user:null},error:null}:db.auth.getUser();
+const POST=new Function('readBoundedText','RequestBodyLimitError','NextResponse','createClient','getCustomerUser','parsePaymentHistory','parsePaymentHistoryQuery','paymentHistoryPageSize',route+'\nreturn POST;')(readBoundedText,RequestBodyLimitError,
+  {json:(body,opts)=>Response.json(body,opts)},createClient,getCustomerUser,parsePaymentHistory,parsePaymentHistoryQuery,paymentHistoryPageSize);
 const query={search:reference,status:'success',page:1};
 const request=(body=query,origin='http://localhost:3001')=>POST(new Request('http://localhost:3001/api/account/payments',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}));
 let response=await request();
@@ -44,6 +47,7 @@ assert.equal((await request(query,'https://other.example')).status,403);
 user=null;assert.equal((await request()).status,401);
 user={id:'customer-a',email_confirmed_at:null};assert.equal((await request()).status,401);
 assert.equal(calls.length,before);
+user={id:'staff',email_confirmed_at:date};staff=true;assert.equal((await request()).status,401);assert.equal(calls.length,before);staff=false;
 user={id:'customer-b',email_confirmed_at:date};dbResult={total:0,summary:{attempts:0,confirmed:0,review:0},payments:[]};
 response=await request();assert.equal((await response.json()).data.total,0);
 dbResult={...history,payments:[{...attempt,testMode:false}]};assert.equal((await request()).status,503);

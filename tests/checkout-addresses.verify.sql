@@ -5,8 +5,8 @@ SET LOCAL statement_timeout='30s';
 DO $$
 DECLARE a uuid; b uuid; aid uuid; bid uuid; first_default uuid; denied boolean; payload jsonb;
 BEGIN
-  SELECT id INTO a FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND (SELECT count(*) FROM public.customer_addresses WHERE user_id=u.id)<19 ORDER BY id LIMIT 1;
-  SELECT id INTO b FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND id<>a AND (SELECT count(*) FROM public.customer_addresses WHERE user_id=u.id)<19 ORDER BY id LIMIT 1;
+  SELECT id INTO a FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) AND (SELECT count(*) FROM public.customer_addresses WHERE user_id=u.id)<19 ORDER BY id LIMIT 1;
+  SELECT id INTO b FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) AND id<>a AND (SELECT count(*) FROM public.customer_addresses WHERE user_id=u.id)<19 ORDER BY id LIMIT 1;
   IF a IS NULL OR b IS NULL THEN RAISE EXCEPTION 'Two verified test accounts with room for addresses are required.'; END IF;
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.customer_addresses'::regclass) OR has_table_privilege('authenticated','public.customer_addresses','INSERT,UPDATE,DELETE') OR has_table_privilege('anon','public.customer_addresses','SELECT,INSERT,UPDATE,DELETE') OR has_function_privilege('anon','public.mutate_customer_address(uuid,jsonb)','EXECUTE') OR NOT has_function_privilege('authenticated','public.mutate_customer_address(uuid,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'FAIL: address permissions'; END IF;
   payload:=jsonb_build_object('kind','add','label','Test '||left(gen_random_uuid()::text,12),'name','Test Customer','phone','08012345678','address1','10 Test Street','address2','','city','Ikeja','state','Lagos','postal','');

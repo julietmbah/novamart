@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-const source=readFileSync(new URL("../src/lib/checkout/delivery.ts",import.meta.url),"utf8");
+const source=readFileSync(new URL("../src/lib/checkout/shipping/delivery.ts",import.meta.url),"utf8");
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
 const {NIGERIAN_STATES,blankDelivery,deliveryError,eligibleShipping}=await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 const valid={...blankDelivery,email:"test@example.com",name:"Test Customer",phone:"+2348012345678",address1:"10 Test Street",city:"Ikeja",state:"Lagos"};

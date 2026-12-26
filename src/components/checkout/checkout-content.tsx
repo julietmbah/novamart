@@ -6,12 +6,12 @@ import CatalogueImage from "@/components/catalogue/catalogue-image";
 import { money } from "@/lib/catalogue/types";
 import { cartKey, type CartQuote } from "@/lib/cart/types";
 import { parseCart, quoteCart, refreshShopping, useShoppingSnapshot, captureGuestCheckoutCart } from "@/lib/cart/store";
-import { NIGERIAN_STATES, blankDelivery, deliveryError, loadDeliveryOptions, sameDeliveryOption, deliveryEstimate, type DeliveryDetails, type ShippingMethod } from "@/lib/checkout/delivery";
+import { NIGERIAN_STATES, blankDelivery, deliveryError, loadDeliveryOptions, sameDeliveryOption, deliveryEstimate, type DeliveryDetails, type ShippingMethod } from "@/lib/checkout/shipping/delivery";
 
 import CheckoutSignIn from "./checkout-sign-in";
-import { hostedUrl, paymentRequest, paymentStorageKey, referencePattern, guestPaymentCartKey, PaymentRequestError, expiredPaymentCheck } from "@/lib/checkout/payment";
-import { orderAttemptKey, resetOrderAttempt, storedOrderAttempt, rotateRejectedOrderAttempt, submitOrder, OrderError, type OrderReceipt } from "@/lib/checkout/order";
-import { addressDetails, changeAddress, initialDetails, loadCustomer, type CheckoutHandoff, type CustomerDetails } from "@/lib/checkout/addresses";
+import { hostedUrl, paymentRequest, paymentStorageKey, referencePattern, guestPaymentCartKey, PaymentRequestError, expiredPaymentCheck } from "@/lib/checkout/payments/payment";
+import { orderAttemptKey, resetOrderAttempt, storedOrderAttempt, rotateRejectedOrderAttempt, submitOrder, OrderError, type OrderReceipt } from "@/lib/checkout/orders/order";
+import { addressDetails, changeAddress, initialDetails, loadCustomer, type CheckoutHandoff, type CustomerDetails } from "@/lib/checkout/shipping/addresses";
 
 const steps=[{title:"Delivery details",icon:MapPin},{title:"Delivery options",icon:Truck},{title:"Review your order",icon:CreditCard}];
 type QuoteState={raw:string;revision:number;lines:CartQuote[];error:boolean};
@@ -30,13 +30,14 @@ function CheckoutForm({lines,account,handoff,onSignedIn}:{lines:CartQuote[];acco
   const receipt=preparedOrder?.receipt??null;
   const [keyUsed,setKeyUsed]=useState(false);
   const [paymentStarted,setPaymentStarted]=useState(false);
+  const [checkReference,setCheckReference]=useState<string|null>(null);
   const [expiredCheckout,setExpiredCheckout]=useState<{key:string;reference:string|null}|null>(null);
   const [verificationMessage,setVerificationMessage]=useState("");
   const [restartAllowed,setRestartAllowed]=useState(false);
   const preparedGuestCart=useRef<string|null>(null);
   const scope=account?.userId??"guest";
   function clearCheckoutView(){
-    setPreparedOrder(null);setKeyUsed(false);setPaymentStarted(false);
+    setPreparedOrder(null);setKeyUsed(false);setPaymentStarted(false);setCheckReference(null);
     setRejectedCheckout(null);setExpiredCheckout(null);setRestartAllowed(false);
     setVerificationMessage("");setError("");
     preparedGuestCart.current=null;
@@ -61,6 +62,11 @@ function CheckoutForm({lines,account,handoff,onSignedIn}:{lines:CartQuote[];acco
     try{leaveRejectedCheckout(rejectedCheckout.key,path);}
     catch{setError("We couldn’t return to your cart. Please try again.");}
   }
+  function rememberPayment(reference:string,key:string){
+    sessionStorage.setItem(paymentStorageKey(reference),key);
+    const guestCartId=account?null:preparedGuestCart.current;
+    if(guestCartId&&!sessionStorage.getItem(guestPaymentCartKey(reference)))sessionStorage.setItem(guestPaymentCartKey(reference),guestCartId);
+  }
   async function startPayment(){
     if(savingRef.current||!preparedOrder||rejectedCheckout||expiredCheckout)return;
     savingRef.current=true;setChecking(true);setPaymentStarted(true);setError("");
@@ -73,15 +79,22 @@ function CheckoutForm({lines,account,handoff,onSignedIn}:{lines:CartQuote[];acco
         window.location.replace("/cart");
         return;
       }
-      const guestCartId=account?null:preparedGuestCart.current;
       const result=await paymentRequest("start",{key,orderNumber:readyOrder.orderNumber,userId:account?.userId??null}) as {reference?:unknown;url?:unknown}|null;
       if(!result||typeof result.reference!=="string"||!referencePattern.test(result.reference)||!hostedUrl(result.url))throw new Error("We couldn’t confirm your payment link. Please try again.");
-      sessionStorage.setItem(paymentStorageKey(result.reference),key);
-      if(guestCartId&&!sessionStorage.getItem(guestPaymentCartKey(result.reference)))sessionStorage.setItem(guestPaymentCartKey(result.reference),guestCartId);
+      rememberPayment(result.reference,key);
       window.location.assign(result.url);
     }catch(error){
       if(error instanceof PaymentRequestError&&(error.code==="STOCK_UNAVAILABLE"||error.code==="CART_CHANGED"))setRejectedCheckout({key,code:error.code});
-      else if(error instanceof PaymentRequestError&&error.code==="RESERVATION_EXPIRED"){setExpiredCheckout({key,reference:error.reference});setRestartAllowed(false);setVerificationMessage("");}
+      else if(error instanceof PaymentRequestError&&(error.code==="RESERVATION_EXPIRED"||error.code==="PAYMENT_CHECK_REQUIRED")){
+        // Preserve the owner-scoped callback mapping even if initialization was interrupted.
+        // If storage is unavailable, do not offer a misleading link or restart.
+        if(error.reference){
+          try{rememberPayment(error.reference,key);setCheckReference(error.reference);}
+          catch{setError("We couldn’t save your payment reference in this browser. Please enable browser storage and try again using this order.");return;}
+        }
+        if(error.code==="RESERVATION_EXPIRED"){setExpiredCheckout({key,reference:error.reference});setRestartAllowed(false);setVerificationMessage("");}
+        else setError(error.message);
+      }
       else setError(error instanceof Error?error.message:"We couldn’t start your payment. Please try again using this order.");
     }
     finally{savingRef.current=false;setChecking(false);}
@@ -104,7 +117,7 @@ function CheckoutForm({lines,account,handoff,onSignedIn}:{lines:CartQuote[];acco
         setRestartAllowed(true);
         setVerificationMessage("Your test payment was not completed. Close the old Paystack payment page before starting a new checkout.");
       }else if(result.state==="success"){
-        setVerificationMessage(result.orderFinalized?"Your payment was successful and your order is confirmed.":"Your payment was received. Please contact support to confirm your order.");
+        setVerificationMessage(result.orderFinalized?"Your payment was successful and your order is confirmed. Open your payment details to view your receipt.":"Your payment was received. Please contact support to confirm your order.");
       }else if(result.state==="failed"){
         setVerificationMessage("Your payment was not successful, but we could not confirm that this checkout can be restarted. Please check again or contact support.");
       }else{
@@ -160,9 +173,9 @@ function CheckoutForm({lines,account,handoff,onSignedIn}:{lines:CartQuote[];acco
     }finally{savingRef.current=false;setChecking(false);}
   }}
   function field(key:keyof DeliveryDetails,label:string,autoComplete:string,maxLength:number,type="text",required=true,placeholder=""){return <label className="nmco-field" htmlFor={`nmco-${key}`}><span>{label}{required&&<b aria-hidden="true"> *</b>}</span><input id={`nmco-${key}`} name={key} type={type} autoComplete={autoComplete} maxLength={maxLength} required={required} value={details[key]} onChange={event=>update(key,event.target.value)} placeholder={placeholder}/></label>;}
-  if(receipt&&expiredCheckout)return <section className="nmco-panel nmco-empty" aria-live="polite"><AlertCircle size={38} className="nmco-stock-warning-icon" aria-hidden="true"/><h2>Your reservation has expired</h2><p>The time reserved for your items has ended. Check your payment status before starting another order.</p><div className="nmco-review"><div><h3>Order number</h3><p className="break-all">{receipt.orderNumber}</p><h3>Order total</h3><p>{money(receipt.totalKobo)}</p></div></div>{verificationMessage&&<Notice>{verificationMessage}</Notice>}<div className="nmco-actions"><button type="button" className="nm-button nm-primary" disabled={checking} onClick={()=>void checkExpiredPayment()}>{checking?"Checking payment...":"Check payment status"}<RefreshCw size={16}/></button>{restartAllowed&&<button type="button" className="nm-button nm-primary" disabled={checking} onClick={()=>void checkExpiredPayment(true)}>Start a new checkout <ArrowRight size={16}/></button>}<Link href="/account" className="nm-button nmco-secondary">My account</Link></div></section>;
+  if(receipt&&expiredCheckout)return <section className="nmco-panel nmco-empty" aria-live="polite"><AlertCircle size={38} className="nmco-stock-warning-icon" aria-hidden="true"/><h2>Your reservation has expired</h2><p>The time reserved for your items has ended. Check your payment status before starting another order.</p><div className="nmco-review"><div><h3>Order number</h3><p className="break-all">{receipt.orderNumber}</p><h3>Order total</h3><p>{money(receipt.totalKobo)}</p></div></div>{verificationMessage&&<Notice>{verificationMessage}</Notice>}<div className="nmco-actions"><button type="button" className="nm-button nm-primary" disabled={checking} onClick={()=>void checkExpiredPayment()}>{checking?"Checking payment...":"Check payment status"}<RefreshCw size={16}/></button>{checkReference&&<Link href={`/checkout/payment?reference=${checkReference}`} className="nm-button nmco-secondary">View payment details</Link>}{restartAllowed&&<button type="button" className="nm-button nm-primary" disabled={checking} onClick={()=>void checkExpiredPayment(true)}>Start a new checkout <ArrowRight size={16}/></button>}<Link href="/account" className="nm-button nmco-secondary">My account</Link></div></section>;
   if(receipt&&rejectedCheckout)return <section className="nmco-panel nmco-empty" aria-live="polite"><Package size={38} className="nmco-stock-warning-icon" aria-hidden="true"/><h2>Your cart needs an update</h2><p>{rejectedCheckout.code==="STOCK_UNAVAILABLE"?"Some items are no longer available in the quantity you selected.":"Your cart, prices or stock availability have changed."} Please update your cart to continue. No payment has been collected for this order.</p><div className="nmco-actions"><button type="button" className="nm-button nm-primary" onClick={()=>leaveStockRejection("/cart")}>Update your cart <ArrowRight size={16}/></button><button type="button" className="nm-button nmco-secondary" onClick={()=>leaveStockRejection("/products")}>Continue shopping</button></div>{error&&<p className="nmco-error" role="alert">{error}</p>}</section>;
-  if(receipt)return <section className="nmco-panel nmco-empty" aria-live="polite"><Check size={38}/><h2>Your order has been created</h2><p>Your order is ready for a test payment. No real money will be charged. Your items will be held for 15 minutes when you start payment.</p><div className="nmco-review"><div><h3>Order number</h3><p className="break-all">{receipt.orderNumber}</p><h3>Order total</h3><p>{money(receipt.totalKobo)}</p></div></div><div className="nmco-actions"><Link className="nm-button nmco-secondary" href="/products">Continue shopping</Link><button type="button" className="nm-button nm-primary" disabled={checking} onClick={()=>void startPayment()}>{checking?"Opening payment…":paymentStarted?"Try payment link again":"Pay now"}<Lock size={16}/></button>{!paymentStarted&&<button type="button" className="nm-button nmco-secondary" onClick={startNewOrder}>Start a new order</button>}</div>{error&&<p className="nmco-error" role="alert">{error}</p>}</section>;
+  if(receipt)return <section className="nmco-panel nmco-empty" aria-live="polite"><Check size={38}/><h2>{checkReference?"Check your existing payment":"Your order has been created"}</h2><p>{checkReference?"We need to check the payment already linked to this order. Please do not start a new payment until its status is clear.":"Your order is ready for a test payment. No real money will be charged. Your items will be held for 15 minutes when you start payment."}</p><div className="nmco-review"><div><h3>Order number</h3><p className="break-all">{receipt.orderNumber}</p><h3>Order total</h3><p>{money(receipt.totalKobo)}</p></div></div><div className="nmco-actions"><Link className="nm-button nmco-secondary" href="/products">Continue shopping</Link><button type="button" className={`nm-button ${checkReference?"nmco-secondary":"nm-primary"}`} disabled={checking} onClick={()=>void startPayment()}>{checking?"Opening payment…":paymentStarted?"Try payment link again":"Pay now"}<Lock size={16}/></button>{checkReference&&<Link href={`/checkout/payment?reference=${checkReference}`} className="nm-button nm-primary">Check payment status</Link>}{!paymentStarted&&<button type="button" className="nm-button nmco-secondary" onClick={startNewOrder}>Start a new order</button>}</div>{error&&<p className="nmco-error" role="alert">{error}</p>}</section>;
   return <>
     <ol className="nmco-steps" aria-label="Checkout progress">{steps.map(({title,icon:Icon},index)=><li key={title} className={index===step?"nmco-step nmco-step-active":index<step?"nmco-step nmco-step-done":"nmco-step"} aria-current={index===step?"step":undefined}><button type="button" disabled={index>=step||saving||checking} onClick={()=>go(index)}><span className="nmco-step-icon">{index<step?<Check size={19}/>:<Icon size={19}/>}</span><span><small>STEP {index+1}</small><strong>{title}</strong></span></button></li>)}</ol>
     <div className="nmco-layout"><section className="nmco-panel" aria-label={steps[step].title}>

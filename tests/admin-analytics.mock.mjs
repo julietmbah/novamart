@@ -3,14 +3,14 @@ import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === "./access" && context.parentURL?.endsWith("/analytics.ts")) return nextResolve("./access.ts", context);
+    if (specifier === "../auth/access" && context.parentURL?.endsWith("/analytics.ts")) return nextResolve("../auth/access.ts", context);
     return nextResolve(specifier, context);
   },
 });
 const {
   parseAdminAnalytics, parseAnalyticsPeriod, analyticsScopes, formatAnalyticsMoney, groupTrend, relativeAmount,
-} = await import("../src/lib/admin/analytics.ts");
-const {parseAdminAccess} = await import("../src/lib/admin/access.ts");
+} = await import("../src/lib/admin/analytics/analytics.ts");
+const {parseAdminAccess} = await import("../src/lib/admin/auth/access.ts");
 const permissions = {
   super_admin:["*"],store_admin:["dashboard.read","products.manage","orders.manage","inventory.manage","customers.read","reports.read"],
   product_manager:["dashboard.read","products.manage","inventory.manage"],order_manager:["dashboard.read","orders.manage"],
@@ -89,7 +89,7 @@ assert.match(sql,/o\.inventory_finalized_at IS NOT NULL/);
 assert.match(sql,/r\.status='held' AND r\.expires_at > v_now/);
 assert.match(sql,/REVOKE ALL ON FUNCTION public\.admin_dashboard_analytics\(integer\) FROM PUBLIC, anon, authenticated, service_role/);
 assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.admin_dashboard_analytics\(integer\) TO authenticated/);
-const server=readFileSync(new URL("../src/lib/admin/analytics-server.ts",import.meta.url),"utf8");
+const server=readFileSync(new URL("../src/lib/admin/analytics/analytics-server.ts",import.meta.url),"utf8");
 assert.match(server,/createClient\(\)/);
 assert.match(server,/\.rpc\("admin_dashboard_analytics", \{p_days: days\}\)/);
 console.log("PASS: seven role projections, denied/over-broad responses, range validation, safe exact money, zero-state, chart grouping and RPC guard presence.");

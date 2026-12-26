@@ -1,4 +1,4 @@
-import { can, type AdminAccess, type AdminRole } from "./access";
+import { can, type AdminAccess, type AdminRole } from "./auth/access";
 
 export type AdminIcon = "dashboard" | "products" | "categories" | "inventory" | "orders" | "payments" | "customers" | "promotions" | "shipping" | "reviews" | "reports" | "administrators" | "audit" | "settings";
 export type AdminSection = {
@@ -18,11 +18,11 @@ export const adminSections: readonly AdminSection[] = [
   { slug: "products", title: "Products", description: "Browse product information, catalogue status, pricing and stock.", group: "Store management", icon: "products", permissions: ["products.manage"] },
   { slug: "categories", title: "Categories & brands", description: "Organize the catalogue and maintain brands.", group: "Store management", icon: "categories", permissions: ["products.manage"], phase: "future" },
   { slug: "inventory", title: "Inventory", description: "Manage stock levels and availability.", group: "Store management", icon: "inventory", permissions: ["inventory.manage"], phase: "8" },
-  { slug: "orders", title: "Orders", description: "Review orders and manage fulfilment where authorized.", group: "Store management", icon: "orders", permissions: ["orders.read", "orders.manage"], phase: "8" },
+  { slug: "orders", title: "Orders", description: "Review customer and guest orders, payment status and delivery details.", group: "Store management", icon: "orders", permissions: ["orders.read", "orders.manage"] },
   { slug: "payments", title: "Payments & refunds", description: "Review payment transactions and authorized refunds.", group: "Store management", icon: "payments", permissions: ["payments.manage"], phase: "future" },
   { slug: "customers", title: "Customers", description: "Review customer accounts and support requests.", group: "Store management", icon: "customers", permissions: ["customers.read"], phase: "future" },
   { slug: "promotions", title: "Promotions & coupons", description: "Manage offers, discounts and promotional codes.", group: "Store management", icon: "promotions", permissions: ["promotions.manage"], phase: "future" },
-  { slug: "shipping", title: "Shipping & delivery", description: "Manage shipping methods and delivery settings.", group: "Store management", icon: "shipping", permissions: ["shipping.manage"], phase: "8" },
+  { slug: "shipping", title: "Shipping & delivery", description: "Track simulated shipments and delivery progress.", group: "Store management", icon: "shipping", permissions: ["orders.read", "orders.manage"] },
   { slug: "reviews", title: "Reviews & ratings", description: "Review and moderate product feedback.", group: "Store management", icon: "reviews", permissions: ["reviews.manage"], phase: "future" },
   { slug: "administrators", title: "Administrators & roles", description: "Manage administrator access and permissions.", group: "Administration", icon: "administrators", permissions: ["administrators.manage"], phase: "future" },
   { slug: "audit", title: "Audit logs", description: "Review administrator activity and security events.", group: "Administration", icon: "audit", permissions: ["audit.read"], phase: "future" },

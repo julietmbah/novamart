@@ -1,4 +1,5 @@
 "use server";
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema, type AuthResult } from "./session-schema";
 import { profileSchema } from "./profile-schema";
@@ -8,7 +9,7 @@ export async function updateCustomerProfile(input: unknown): Promise<AuthResult>
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
+    const { data, error } = await getCustomerUser(supabase);
     if (error || !data.user?.email_confirmed_at) return { ok: false, message: "Your session has ended. Please sign in again." };
     const { data: profile, error: updateError } = await supabase.from("profiles")
       .update({ full_name: parsed.data.fullName, phone: parsed.data.phone || null })

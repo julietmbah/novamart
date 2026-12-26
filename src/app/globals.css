@@ -2,7 +2,7 @@
 
 :root {
   color-scheme: light;
-  --background: #f9faf7; --surface: #ffffff; --foreground: #20312f; --muted: #647570;
+  --background: #f9faf7; --surface: #ffffff; --foreground: #20312f; --muted: #586a65;
   --primary: #0f766e; --primary-hover: #115e59; --primary-foreground: #ffffff;
   --accent: #f28b70; --seafoam: #e4f3ef; --border: #dce7e3; --shadow: 0 8px 30px #20312f09;
 }
@@ -1607,3 +1607,56 @@ button { cursor: pointer; } button:disabled { cursor: not-allowed; }
 .nmad-media-workspace button:disabled { opacity:.55; cursor:not-allowed; }
 @media(max-width:1000px) { .nmad-media-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .nmad-media-grid { grid-template-columns:1fr; } .nmad-media-photo { height:200px; } .nmad-media-pending { grid-template-columns:50px minmax(0,1fr) auto; gap:7px; padding:8px; } .nmad-media-pending-photo { height:50px; } .nmad-media-panel { padding:14px; } }
+
+/* Phase 7.4.5 — pricing and product options */
+.nmad-inventory-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.nmad-inventory-heading h1 { font-size:clamp(25px,3vw,32px); font-weight:750; letter-spacing:-.035em; }
+.nmad-inventory-heading p { color:var(--adm-muted); font-size:13px; margin-top:4px; overflow-wrap:anywhere; }
+.nmad-inventory-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.nmad-inventory-summary .nmad-panel { display:grid; gap:12px; min-width:0; }
+.nmad-inventory-summary small { font-size:12px; color:var(--adm-muted); }
+.nmad-inventory-summary strong { font-size:clamp(15px,1.7vw,23px); font-weight:750; overflow-wrap:anywhere; }
+.nmad-inventory-panel { display:grid; gap:16px; min-width:0; }
+.nmad-inventory-panel .nmad-panel-header { margin-bottom:0; }
+.nmad-inventory-panel .nmad-panel-header > svg { color:var(--primary); flex-shrink:0; }
+.nmad-inventory-fieldset { border:0; min-width:0; display:grid; gap:16px; padding:0; }
+.nmad-inventory-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.nmad-inventory-threshold { max-width:360px; }
+.nmad-inventory-note { background:var(--background); color:var(--adm-muted); border:1px solid var(--adm-line); border-radius:9px; padding:14px; font-size:13px; line-height:1.6; }
+.nmad-inventory-option-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.nmad-inventory-option-header h3 { font-size:14px; font-weight:650; }
+.nmad-inventory-option-row { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:10px; }
+.nmad-inventory-check { display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.5; }
+.nmad-inventory-check input { margin-top:3px; accent-color:var(--primary); }
+.nmad-inventory-table-wrap { overflow-x:auto; border:1px solid var(--adm-line); border-radius:10px; }
+.nmad-inventory-table { width:100%; min-width:760px; border-collapse:collapse; font-size:12px; text-align:left; }
+.nmad-inventory-table th { background:var(--background); color:var(--adm-muted); font-weight:650; }
+.nmad-inventory-table th,.nmad-inventory-table td { padding:12px 10px; border-bottom:1px solid var(--adm-line); vertical-align:middle; }
+.nmad-inventory-table tr:last-child td { border-bottom:0; }
+.nmad-inventory-table strong { display:block; overflow-wrap:anywhere; }
+.nmad-inventory-table small { display:block; color:var(--adm-muted); margin-top:4px; overflow-wrap:anywhere; }
+.nmad-inventory-table .nmad-product-secondary { white-space:nowrap; }
+@media(max-width:950px){.nmad-inventory-summary{grid-template-columns:repeat(2,minmax(0,1fr));}.nmad-inventory-fields{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.nmad-inventory-fields,.nmad-inventory-option-row{grid-template-columns:1fr;}.nmad-inventory-option-row .nmad-product-secondary{justify-self:start;}}
+.nmad-inventory-panel,.nmad-inventory-workspace .nmad-media-notice,.nmad-inventory-workspace .nmad-create-error-summary { scroll-margin-top:90px; }
+
+/* Phase 9.3: keyboard access, readable controls and motion preferences. */
+.nm-skip:focus { color: var(--foreground); border-radius: 8px; outline: 3px solid var(--primary); outline-offset: 2px; }
+#main-content:focus-visible, #admin-main:focus-visible { outline-offset: -3px; }
+.nmc-card-media:focus-visible { outline-offset: -4px; z-index: 2; }
+.nm-search:focus-within, .nmc-filter-input:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Use a visible ring inside clipped cards and local scrolling regions. */
+.nmc-thumbnails button:focus-visible { outline-offset: -3px; }
+.nm-text-link, .nmc-text-button, .nmc-card-link { min-height: 24px; }
+.nmc-image-fallback { color: #465a53; }
+.nm-slide-active { animation: nm-image-reveal .3s ease-out; }
+@keyframes nm-image-reveal { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nm-slide-active, .nmc-skeleton, .nmad-skeleton, .nmb-spin, .nmad-spin,
+  .nm-toast, .nmco-page *, .nma-page * { animation: none !important; }
+  .nm-slide, .nm-button, .nmc-card, .nmc-category { transition: none !important; }
+  .nm-button:hover, .nmc-card:hover, .nmc-category:hover { transform: none; }
+}
+
+.nmc-thumbnails .nmc-image-fallback span { display: none; }

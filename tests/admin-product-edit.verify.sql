@@ -1,4 +1,5 @@
--- Phase 7.4.3 development verification. Run ALL of this script after migration.
+-- After Phase 9.4.1: trusted SQL Editor fixtures simulate signed MFA claims.
+-- Phase 7.4.3 development verification, updated for immutable SKUs in 7.4.5.1. Run ALL of this script after migration.
 -- Requires a verified active super administrator, verified ordinary customer
 -- and active category. Every fixture and audit event is rolled back.
 BEGIN;
@@ -62,11 +63,13 @@ BEGIN
 
   EXECUTE 'SET LOCAL ROLE authenticated';
   PERFORM set_config('request.jwt.claim.sub',v_super::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated')::text,true);
-  v_result:=public.admin_create_product_draft('Edit verification draft',v_sku,v_slug,v_category,v_subcategory,
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
+  v_result:=public.admin_create_product_draft('Edit verification draft',NULL,v_slug,v_category,v_subcategory,
     'Verification','Original summary','Original description',125001,150000,9,2);
   v_product:=(v_result->>'id')::uuid;
-  v_result:=public.admin_create_product_draft('Other verification draft',v_sku||'-OTHER',v_slug||'-other',v_category,NULL,
+  v_sku:=v_result->>'sku';
+  v_result:=public.admin_create_product_draft('Other verification draft',NULL,v_slug||'-other',v_category,NULL,
     NULL,NULL,'Temporary other product',100,NULL,0,5);
   v_other:=(v_result->>'id')::uuid;
 
@@ -89,10 +92,10 @@ BEGIN
   THEN RAISE EXCEPTION 'FAIL: edit read projection'; END IF;
   IF public.admin_get_product_for_edit(v_missing) IS NOT NULL THEN RAISE EXCEPTION 'FAIL: missing product read'; END IF;
 
-  v_result:=public.admin_update_product_info(v_product,v_version,'Updated verification draft',lower(v_sku)||'-updated',
+  v_result:=public.admin_update_product_info(v_product,v_version,'Updated verification draft',NULL,
     upper(v_slug)||'-UPDATED',v_category,NULL,'Updated brand',NULL,'Updated description');
   IF v_result->>'status' IS DISTINCT FROM 'draft' OR v_result->>'name' IS DISTINCT FROM 'Updated verification draft'
-    OR v_result->>'slug' IS DISTINCT FROM v_slug||'-updated' OR v_result->>'sku' IS DISTINCT FROM v_sku||'-UPDATED'
+    OR v_result->>'slug' IS DISTINCT FROM v_slug||'-updated' OR v_result->>'sku' IS DISTINCT FROM v_sku
     OR (v_result->>'id')::uuid IS DISTINCT FROM v_product
     OR v_result-ARRAY['id','name','sku','slug','status']<>'{}'::jsonb
   THEN RAISE EXCEPTION 'FAIL: edit response'; END IF;
@@ -104,13 +107,13 @@ BEGIN
 
   -- Each invalid mutation must fail with the intended safe error and no write.
   FOR v_bad_case IN 1..7 LOOP
-    v_bad_sku:=v_sku||'-UPDATED'; v_bad_slug:=v_slug||'-updated';
+    v_bad_sku:=v_sku; v_bad_slug:=v_slug||'-updated';
     v_bad_cat:=v_category; v_bad_sub:=NULL; v_bad_version:=v_new_version; v_bad_name:='Should not be saved';
     CASE v_bad_case
       WHEN 1 THEN v_bad_version:=v_version; v_expected_error:='ADMIN_PRODUCT_EDIT_CONFLICT';
-      WHEN 2 THEN v_bad_sku:=lower(v_sku)||'-other'; v_expected_error:='ADMIN_PRODUCT_DUPLICATE_SKU';
+      WHEN 2 THEN v_bad_sku:=lower(v_sku)||'-other'; v_expected_error:='ADMIN_SKU_IMMUTABLE';
       WHEN 3 THEN v_bad_slug:=upper(v_slug)||'-OTHER'; v_expected_error:='ADMIN_PRODUCT_DUPLICATE_SLUG';
-      WHEN 4 THEN v_bad_sku:=lower(v_sku)||'-variant'; v_expected_error:='ADMIN_PRODUCT_DUPLICATE_SKU';
+      WHEN 4 THEN v_bad_sku:=lower(v_sku)||'-variant'; v_expected_error:='ADMIN_SKU_IMMUTABLE';
       WHEN 5 THEN v_bad_cat:=gen_random_uuid(); v_expected_error:='ADMIN_PRODUCT_INVALID_CATEGORY';
       WHEN 6 THEN v_bad_sub:=gen_random_uuid(); v_expected_error:='ADMIN_PRODUCT_INVALID_SUBCATEGORY';
       WHEN 7 THEN v_bad_name:=' '; v_expected_error:='ADMIN_PRODUCT_INVALID_INPUT';
@@ -136,14 +139,15 @@ BEGIN
   -- (including an ordinary customer) fail even when given a valid product ID/token.
   FOR v_role IN SELECT value FROM jsonb_array_elements(v_roles) LOOP
     PERFORM set_config('request.jwt.claim.sub',v_role->>'id',true);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_role->>'id','role','authenticated')::text,true);
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_role->>'id','role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+    PERFORM public.admin_record_signin();
     v_allowed:=(v_role->>'role') IN ('super_admin','store_admin','product_manager');
     v_denied:=false;
     BEGIN PERFORM public.admin_get_product_for_edit(v_product); EXCEPTION WHEN insufficient_privilege THEN v_denied:=true; END;
     IF v_allowed=v_denied THEN RAISE EXCEPTION 'FAIL: edit read role %',v_role->>'role'; END IF;
     v_denied:=false;
     BEGIN
-      PERFORM public.admin_update_product_info(v_product,v_new_version,'Updated verification draft',v_sku||'-UPDATED',v_slug||'-updated',
+      PERFORM public.admin_update_product_info(v_product,v_new_version,'Updated verification draft',v_sku,v_slug||'-updated',
         v_category,NULL,'Updated brand',NULL,'Updated description');
     EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
     END;
@@ -152,7 +156,8 @@ BEGIN
 
   -- Draft remains private for both authenticated customers and guests.
   PERFORM set_config('request.jwt.claim.sub',v_customer::text,true);
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+  PERFORM public.admin_record_signin();
   IF EXISTS (SELECT 1 FROM public.products WHERE id=v_product) THEN RAISE EXCEPTION 'FAIL: draft visible to customer'; END IF;
   EXECUTE 'RESET ROLE';
   EXECUTE 'SET LOCAL ROLE anon';
@@ -162,7 +167,7 @@ BEGIN
   EXECUTE 'RESET ROLE';
 
   IF NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id=v_product
-    AND p.name='Updated verification draft' AND p.sku=v_sku||'-UPDATED' AND p.slug=v_slug||'-updated'
+    AND p.name='Updated verification draft' AND p.sku=v_sku AND p.slug=v_slug||'-updated'
     AND p.status='draft' AND p.price=125001 AND p.compare_at_price=150000 AND p.currency='NGN'
     AND p.stock_quantity=9 AND p.low_stock_threshold=2 AND p.has_variants AND p.is_featured AND NOT p.is_new_arrival
     AND p.specifications='{"test":"preserve"}'::jsonb AND p.category_id=v_category AND p.subcategory_id IS NULL
@@ -180,10 +185,11 @@ BEGIN
     UPDATE public.products SET status=v_status WHERE id=v_other;
     EXECUTE 'SET LOCAL ROLE authenticated';
     PERFORM set_config('request.jwt.claim.sub',v_super::text,true);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated')::text,true);
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated','aal','aal2','amr','[{"method":"password"},{"method":"totp"}]'::jsonb,'session_id',gen_random_uuid())::text,true);
+    PERFORM public.admin_record_signin();
     v_snapshot:=public.admin_get_product_for_edit(v_other);
     v_result:=public.admin_update_product_info(v_other,v_snapshot->>'version','Status check '||v_status,
-      v_sku||'-OTHER',v_slug||'-other',v_category,NULL,NULL,NULL,'Status preserved');
+      NULL,v_slug||'-other',v_category,NULL,NULL,NULL,'Status preserved');
     IF v_result->>'status' IS DISTINCT FROM v_status THEN RAISE EXCEPTION 'FAIL: % status response',v_status; END IF;
     EXECUTE 'RESET ROLE';
     IF NOT EXISTS (SELECT 1 FROM public.products WHERE id=v_other AND status=v_status AND name='Status check '||v_status)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import ts from 'typescript';
-const source=readFileSync(new URL('../src/lib/checkout/order.ts',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/lib/checkout/orders/order.ts',import.meta.url),'utf8');
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
 const {orderLines,isOrderReceipt,OrderError,submitOrder,orderAttemptKey,resetOrderAttempt}=await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const cache=new Map();const storage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
