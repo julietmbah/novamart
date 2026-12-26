@@ -16,6 +16,7 @@ const shipping=z.object({id:z.uuid(),code:z.string().max(80),name:z.string().max
 const schema=z.object({userId:z.uuid().nullable(),key:z.uuid().refine(v=>v[14]==='4'&&/[89ab]/i.test(v[19])),details,shipping,lines:z.array(cartItemSchema.extend({expectedPrice:z.number().int().positive().max(2147483647)})).min(1).max(50)});
 export async function POST(request:Request){
   if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('sec-fetch-site')==='cross-site'||!request.headers.get('content-type')?.startsWith('application/json'))return fail('Please refresh the page and try again.','ORIGIN',403);
+  if((process.env.VERCEL==='1'||process.env.NOVAMART_PUBLIC_RELEASE_APPROVED==='true')&&process.env.NOVAMART_HOSTED_TEST_CHECKOUT!=='true')return fail('Test ordering is not available yet.','DISABLED',503);
   if(process.env.NOVAMART_ENABLE_ORDER_PREPARATION!=='true')return fail('Ordering is not available yet.','DISABLED',503);
   let input:unknown;try{input=JSON.parse(await readBoundedText(request,24000));}catch(error){return error instanceof RequestBodyLimitError?fail('Your cart is too large.','INVALID',413):fail('Check your order details and try again.','INVALID',400);}
   const parsed=schema.safeParse(input);if(!parsed.success)return fail('Check your order details and try again.','INVALID',400);

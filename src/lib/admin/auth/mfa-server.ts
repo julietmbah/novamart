@@ -6,8 +6,8 @@ export type AdminDb = Awaited<ReturnType<typeof createAdminClient>>;
 
 // Every setup/challenge action independently verifies the identity and staff eligibility.
 // Nothing in this context creates an administrative grant.
-export async function getAdminMfaContext() {
-  const db = await createAdminClient();
+export async function getAdminMfaContext(existing?:AdminDb) {
+  const db = existing ?? await createAdminClient();
   const identity = await db.auth.getUser();
   if (identity.error || !identity.data.user?.email_confirmed_at) return {status:"anonymous" as const};
   const claims = await db.auth.getClaims();
@@ -20,7 +20,7 @@ export async function getAdminMfaContext() {
   const eligible = await db.rpc("admin_mfa_eligible");
   if (eligible.error) return {status:"unavailable" as const};
   if (eligible.data !== true) return {status:"denied" as const};
-  return {status:"eligible" as const,db,aal};
+  return {status:"eligible" as const,db,aal,userId:identity.data.user.id,sessionId:token.session_id,email:identity.data.user.email ?? ""};
 }
 
 export async function loadMfaFactors(db:AdminDb) {
