@@ -20,10 +20,8 @@ export const metadata: Metadata = {
     default: "NovaMart | Shop Smarter, Live Better",
     template: "%s | NovaMart",
   },
-
   description:
     "Discover electronics, fashion, beauty and home essentials at NovaMart.",
-
   applicationName: "NovaMart",
   ...(process.env.NOVAMART_PUBLIC_RELEASE_APPROVED === "true"
     ? { robots: { index: false, follow: false } }
@@ -62,11 +60,6 @@ export default function RootLayout({
       </head>
 
       <body className="min-h-full flex flex-col">
-        {process.env.NOVAMART_PUBLIC_RELEASE_APPROVED === "true" && (
-          <p className="nm-topline" style={{ justifyContent: "center", textAlign: "center" }}>
-            NovaMart preview store · Sample catalogue only. Orders and payments are not available.
-          </p>
-        )}
         <ShoppingSync />
         {children}
       </body>
