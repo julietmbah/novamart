@@ -10,6 +10,8 @@ export async function startAdminMfa(previous:EnrollmentResult, form:FormData):Pr
   try {
     const context = await getAdminMfaContext();
     if (context.status !== "eligible" || context.aal !== "aal1") return {error:unavailable};
+    const policy = await context.db.rpc("admin_email_otp_status");
+    if (policy.error || policy.data === "email_required" || policy.data === "email_restart") return {error:"Refresh this page to verify your email."};
     const factors = await loadMfaFactors(context.db);
     if (!factors) return {error:unavailable};
     // Never reset or remove a verified device via a password-only session.
@@ -63,9 +65,12 @@ export async function verifyAdminMfa(previous:string, form:FormData):Promise<str
   const factorId = form.get("factorId");
   const code = form.get("code");
   if (!isFactorId(factorId) || !isTotp(code)) return "Enter the six-digit code from your authenticator app.";
+  let destination = "/admin";
   try {
     const context = await getAdminMfaContext();
     if (context.status !== "eligible" || context.aal !== "aal1") return unavailable;
+    const policy = await context.db.rpc("admin_email_otp_status");
+    if (policy.error || policy.data === "email_required" || policy.data === "email_restart") return "Refresh this page to verify your email.";
     const factors = await loadMfaFactors(context.db);
     if (!factors) return unavailable;
     const selected = factors.totp.find(f=>f.id === factorId);
@@ -76,21 +81,28 @@ export async function verifyAdminMfa(previous:string, form:FormData):Promise<str
     if (result.error) return result.error.status === 429
       ? "Too many attempts. Please wait before trying again."
       : "That code could not be verified. Use the latest code from your authenticator app and try again.";
-    if (!await grantVerifiedAdminSession(context.db)) {
+    const next = await context.db.rpc("admin_email_otp_status");
+    if (next.error) return unavailable;
+    if (next.data === "required" || next.data === "email_required") destination = "/admin/mfa?step=email";
+    else if (!await grantVerifiedAdminSession(context.db)) {
       return "Your security code was accepted, but access could not be completed. Refresh this page or sign in again.";
     }
   } catch { return unavailable; }
-  redirect("/admin");
+  redirect(destination);
 }
 
 // Allows a refresh following successful provider verification to complete the
 // audit grant, but only while the verified, eligible session is still AAL2.
 export async function finishAdminMfa(previous:string, form:FormData):Promise<string> {
   void previous; void form;
+  let destination = "/admin";
   try {
     const context = await getAdminMfaContext();
     if (context.status !== "eligible" || context.aal !== "aal2") return unavailable;
-    if (!await grantVerifiedAdminSession(context.db)) return "Your administrator session is no longer available. Sign out and sign in again.";
+    const next = await context.db.rpc("admin_email_otp_status");
+    if (next.error) return unavailable;
+    if (next.data === "required" || next.data === "email_required") destination = "/admin/mfa?step=email";
+    else if (!await grantVerifiedAdminSession(context.db)) return "Your administrator session is no longer available. Sign out and sign in again.";
   } catch { return unavailable; }
-  redirect("/admin");
+  redirect(destination);
 }

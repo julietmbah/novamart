@@ -11,7 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default function CheckoutPage() {
-  const browseOnly = process.env.NOVAMART_PUBLIC_RELEASE_APPROVED === "true";
+  const hosted = process.env.VERCEL === "1" || process.env.NOVAMART_PUBLIC_RELEASE_APPROVED === "true";
+  const checkoutApproved = process.env.NOVAMART_HOSTED_TEST_CHECKOUT === "true" &&
+    process.env.NOVAMART_ENABLE_ORDER_PREPARATION === "true" &&
+    process.env.NOVAMART_ENABLE_TEST_PAYMENTS === "true" &&
+    process.env.NOVAMART_ENABLE_TEST_INVENTORY === "true";
+  const browseOnly = hosted && !checkoutApproved;
   return (
     <>
       <Suspense fallback={null}><Navbar /></Suspense>
@@ -23,7 +28,12 @@ export default function CheckoutPage() {
             <Link href="/cart" className="nm-button nm-primary">Return to your cart</Link>
             <Link href="/products" className="nm-button">Continue shopping</Link>
           </section>
-        ) : <CheckoutContent />}
+        ) : <>
+          <div className="nmco-notice" role="status">
+            <div><strong>Test payment environment</strong><p>No real money will be charged and orders will not be shipped. Use fictional delivery details and Paystack test payment details only.</p></div>
+          </div>
+          <CheckoutContent />
+        </>}
       </main>
       <CatalogueFooter />
     </>

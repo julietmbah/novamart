@@ -77,7 +77,16 @@ assert.ok(validateDemoConfiguration({...production,NEXT_PUBLIC_SUPABASE_URL:'htt
 assert.ok(validateDemoConfiguration({...production,NOVAMART_PAYMENT_CALLBACK_URL:'https://other.vercel.app/checkout/payment'},'production').length);
 assert.match(readFileSync(join(root,'src/app/layout.tsx'),'utf8'),/NOVAMART_PUBLIC_RELEASE_APPROVED === "true"/);
 assert.match(readFileSync(join(root,'src/app/checkout/page.tsx'),'utf8'),/NOVAMART_PUBLIC_RELEASE_APPROVED === "true"/);
-console.log('PASS: explicit main-only GitHub production target, exact production domain, disabled hosted transactions, blocked credentials and browse-only UI.');
+const hostedCheckout = {...production,NOVAMART_HOSTED_TEST_CHECKOUT:'true',NOVAMART_ENABLE_ORDER_PREPARATION:'true',NOVAMART_ENABLE_TEST_PAYMENTS:'true',NOVAMART_ENABLE_TEST_INVENTORY:'true',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_'+'fixture'.repeat(4),PAYSTACK_SECRET_KEY:'sk_test_'+'fixture'.repeat(4)};
+assert.deepEqual(validateDemoConfiguration(hostedCheckout,'production'),[]);
+assert.ok(validateDemoConfiguration({...hostedCheckout,PAYSTACK_SECRET_KEY:'sk_live_'+'fixture'.repeat(4)},'production').length);
+assert.ok(validateDemoConfiguration({...hostedCheckout,NOVAMART_ENABLE_TEST_INVENTORY:'false'},'production').length);
+const both={...hostedCheckout,NOVAMART_ENABLE_ADMIN_EMAIL_OTP:'true',BREVO_API_KEY:'xkeysib-'+'fixture'.repeat(4),NOVAMART_ADMIN_EMAIL_FROM:'test@example.invalid'};
+assert.deepEqual(validateDemoConfiguration(both,'production'),[]);
+assert.ok(validateDemoConfiguration({...both,BREVO_API_KEY:undefined},'production').length);
+assert.ok(validateDemoConfiguration({...both,NEXT_PUBLIC_BREVO_API_KEY:both.BREVO_API_KEY},'production').length);
+assert.ok(validateDemoConfiguration({...preview,...Object.fromEntries(Object.entries(both).filter(([k])=>!['NOVAMART_PUBLIC_RELEASE_APPROVED','NOVAMART_DEMO_SITE_URL','NOVAMART_PAYMENT_CALLBACK_URL'].includes(k))),VERCEL:'1',VERCEL_GIT_COMMIT_REF:'feature'},'preview').length);
+console.log('PASS: main-only production, exact domain, default disabled checkout, explicit test-only checkout and administrator email settings.');
 const paid = {...sample,NOVAMART_ENABLE_ORDER_PREPARATION:'true',NOVAMART_ENABLE_TEST_PAYMENTS:'true',NOVAMART_ENABLE_TEST_INVENTORY:'true',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_'+'fixture'.repeat(4),PAYSTACK_SECRET_KEY:'sk_test_'+'fixture'.repeat(4)};
 assert.deepEqual(validateDemoConfiguration(paid,'local'),[]);
 assert.ok(validateDemoConfiguration({...paid,NOVAMART_ENABLE_TEST_WEBHOOKS:'true'},'local').length);
@@ -104,13 +113,15 @@ assert.ok((await probeDemo({...sample,NOVAMART_DEMO_SUPABASE_PROJECT_REF:sample.
 console.log('PASS: isolated references, test-only flags and keys, redacted diagnostics, HTTPS preview gate, and read-only probe.');
 
 const plan = databasePlan();
-assert.equal(plan.length,37); // 33 migrations, 3 catalogue/variant seeds, 1 shipping seed.
+assert.equal(plan.length,39); // Includes both staged email OTP migrations.
 assert.ok(plan[2].includes('seed_demo_catalogue'));
 assert.ok(plan[3].includes('create_product_variants'));
 assert.ok(plan[4].includes('seed_demo_variants'));
 assert.ok(plan[5].includes('seed_demo_colours'));
-assert.ok(plan.at(-3).includes('application_security'));
-assert.ok(plan.at(-2).includes('admin_mfa'));
+assert.ok(plan.at(-5).includes('application_security'));
+assert.ok(plan.at(-4).includes('admin_mfa'));
+assert.ok(plan.at(-3).includes('admin_email_otp'));
+assert.ok(plan.at(-2).includes('admin_email_only'));
 assert.equal(plan.at(-1),'tests/checkout-delivery-rates.demo.sql');
 const sql = buildDemoBootstrap();
 assert.equal((sql.match(/^BEGIN;$/gm)||[]).length,1);

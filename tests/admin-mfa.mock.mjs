@@ -53,7 +53,7 @@ assert.ok(parseEnrollment({id,totp:{...enrolled.totp,qr_code:'<!-- provider -->'
 
 const stripped=p=>stripTypeScriptTypes(read(p),{mode:'transform'}).replace(/^import .*;\s*$/gm,'').replace(/export async function/g,'async function');
 let claims=weak,eligible=true,identity={id:'owner',email_confirmed_at:'confirmed',email:'test@example.invalid'},
-  claimError=null,factors=[factor()],enrolledFactorId=id,challengeError=null,upgrade=true,auditAllowed=true,access={role:'super_admin',permissions:['*']},events=[];
+  claimError=null,emailStatus='disabled',factors=[factor()],enrolledFactorId=id,challengeError=null,upgrade=true,auditAllowed=true,access={role:'super_admin',permissions:['*']},events=[];
 const db={
  auth:{
   getUser:async()=>({data:{user:identity},error:null}),
@@ -65,7 +65,7 @@ const db={
    challengeAndVerify:async({factorId,code})=>{events.push('challenge');assert.equal(factorId,id);assert.equal(code,'001234');if(!challengeError && upgrade){claims=strong;factors=[factor()]}return {error:challengeError}},
   }
  },
- rpc:async name=>{events.push(name);return {error:null,data:name==='admin_mfa_eligible'?eligible:name==='admin_record_signin'?auditAllowed:name==='admin_session'?access:true}}
+ rpc:async name=>{events.push(name);return {error:null,data:name==='admin_mfa_eligible'?eligible:name==='admin_email_otp_status'?emailStatus:name==='admin_record_signin'?auditAllowed:name==='admin_session'?access:true}}
 };
 const server=new Function('createClient','can','parseAdminAccess','verifiedAdminClaims',stripped('src/lib/admin/auth/server.ts')+'\nreturn getAdminAccess;')(()=>db,can,parseAdminAccess,verifiedAdminClaims);
 const mfaServer=new Function('createAdminClient','can','parseAdminAccess','hasAuthMethod','parseFactors','verifiedAdminClaims',stripped('src/lib/admin/auth/mfa-server.ts')+'\nreturn {getAdminMfaContext,loadMfaFactors,grantVerifiedAdminSession};')(()=>db,can,parseAdminAccess,hasAuthMethod,parseFactors,verifiedAdminClaims);
@@ -73,7 +73,7 @@ const redirect=p=>{throw new Error('redirect:'+p)};
 const actions=new Function('redirect','getAdminMfaContext','grantVerifiedAdminSession','loadMfaFactors','isFactorId','isTotp','parseEnrollment',stripped('src/lib/admin/auth/mfa-actions.ts')+'\nreturn {startAdminMfa,verifyAdminMfa,finishAdminMfa};')(redirect,mfaServer.getAdminMfaContext,mfaServer.grantVerifiedAdminSession,mfaServer.loadMfaFactors,isFactorId,isTotp,parseEnrollment);
 
 assert.equal((await server()).status,'mfa_required');
-assert.deepEqual(events,['admin_mfa_eligible']);
+assert.deepEqual(events,['admin_mfa_eligible','admin_email_otp_status']);
 events=[];eligible=false;assert.equal((await server()).status,'denied');
 assert.equal((await mfaServer.getAdminMfaContext()).status,'denied');
 eligible=true;claims={...strong,sub:'another'};assert.equal((await server()).status,'anonymous');
@@ -89,7 +89,7 @@ assert.match((await actions.startAdminMfa({error:''},new FormData())).error,/alr
 assert.ok(!events.some(x=>x.startsWith('unenroll')||x==='enroll'));
 factors=[factor('unverified',other)];events=[];
 const setup=await actions.startAdminMfa({error:''},new FormData());
-assert.ok(setup.enrollment);assert.deepEqual(events,['admin_mfa_eligible','unenroll:'+other,'enroll']);
+assert.ok(setup.enrollment);assert.deepEqual(events,['admin_mfa_eligible','admin_email_otp_status','unenroll:'+other,'enroll']);
 enrolledFactorId=other;
 assert.match((await actions.startAdminMfa({error:''},new FormData())).error,/setup changed/);
 enrolledFactorId=id;factors=[factor('unverified')];
@@ -102,13 +102,29 @@ upgrade=true;claims=weak;factors=[factor('unverified'),factor('verified',other)]
 assert.match(await actions.verifyAdminMfa('',form),/not available/);assert.ok(!events.includes('challenge'));
 factors=[factor()];events=[];
 await assert.rejects(actions.verifyAdminMfa('',form),/redirect:\/admin$/);
-assert.deepEqual(events,['admin_mfa_eligible','challenge','admin_record_signin','admin_session']);
+assert.deepEqual(events,['admin_mfa_eligible','admin_email_otp_status','challenge','admin_email_otp_status','admin_record_signin','admin_session']);
 claims=strong;events=[];auditAllowed=false;assert.match(await actions.finishAdminMfa('',new FormData()),/no longer available/);
-assert.deepEqual(events,['admin_mfa_eligible','admin_record_signin']);
+assert.deepEqual(events,['admin_mfa_eligible','admin_email_otp_status','admin_record_signin']);
 auditAllowed=true;access=null;events=[];assert.equal(await mfaServer.grantVerifiedAdminSession(db),false);assert.deepEqual(events,['admin_record_signin','admin_session','admin_end_session']);
 access={role:'super_admin',permissions:['*']};events=[];await assert.rejects(actions.finishAdminMfa('',new FormData()),/redirect:\/admin$/);
-assert.deepEqual(events,['admin_mfa_eligible','admin_record_signin','admin_session']);
+assert.deepEqual(events,['admin_mfa_eligible','admin_email_otp_status','admin_record_signin','admin_session']);
 claims=weak;events=[];eligible=false;assert.match(await actions.verifyAdminMfa('',form),/Unable/);assert.ok(!events.includes('challenge'));
+eligible=true;claims=weak;emailStatus='required';events=[];factors=[factor()];
+await assert.rejects(actions.verifyAdminMfa('',form),/redirect:\/admin\/mfa\?step=email$/);
+assert.ok(!events.includes('admin_record_signin'));
+claims=strong;access=null;assert.equal((await server()).status,'mfa_required');
+events=[];await assert.rejects(actions.finishAdminMfa('',new FormData()),/redirect:\/admin\/mfa\?step=email$/);
+assert.ok(!events.includes('admin_record_signin'));
+emailStatus='email_required';claims=weak;access=null;events=[];
+assert.equal((await server()).status,'mfa_required');
+assert.equal((await actions.startAdminMfa({error:''},new FormData())).error,'Refresh this page to verify your email.');
+assert.match(await actions.verifyAdminMfa('',form),/verify your email/);
+assert.ok(!events.some(e=>e==='enroll'||e==='challenge'||e.startsWith('unenroll')));
+emailStatus='verified';access={role:'super_admin',permissions:['*']};
+assert.equal((await server()).status,'allowed');
+emailStatus='email_restart';access=null;
+assert.equal((await server()).status,'mfa_required');
+emailStatus='disabled';
 console.log('PASS: OTP validation; factor ownership, enrollment and safe restart; customer denial; wrong or rate-limited codes; verified password/TOTP claims; audit-before-access and interrupted completion.');
 
 const migration=read('supabase/migrations/20261225000100_admin_mfa.sql');
