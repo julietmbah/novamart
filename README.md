@@ -1,36 +1,181 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NovaMart
 
-## Getting Started
+**Shop Smarter. Live Better.**
 
-First, run the development server:
+NovaMart is a responsive, full-stack, single-vendor e-commerce application. It brings customer shopping, account management, secure checkout and store administration together in one platform.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Built with Next.js, TypeScript and Supabase, NovaMart is designed around maintainable code, reliable inventory management and a consistent shopping experience.
+
+> **Project status:** Core shopping and administration workflows are implemented. Staging is deployed. The public release is browse-only; orders, payments and commercial deliveries are not enabled.
+
+## Features
+
+| Customer storefront | Administration |
+| --- | --- |
+| Product catalogue, search, filters and pagination | Dashboard analytics and performance indicators |
+| Product images, colours, sizes and availability | Product creation, editing and image management |
+| Shopping cart and wishlist | Automatic unique SKUs, pricing and stock controls |
+| Registration, email verification and password recovery | Product publishing, unpublishing and archiving |
+| Checkout, delivery estimates and test payments | Order management, status updates and fulfilment |
+| Order history, receipts and delivery tracking | Role-based access, MFA and audit history |
+
+The storefront and administrator workspace support responsive layouts, light/dark themes and accessible loading and feedback states.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Application | Next.js 16 (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS, CSS modules, Lucide icons |
+| Data and authentication | Supabase (PostgreSQL, Auth, Storage, RLS) |
+| Payments | Paystack test API and signed webhooks |
+| Email | Brevo SMTP; optional Resend test receipts |
+| Development and hosting | Node.js, npm, GitHub, Vercel |
+
+## Architecture
+
+NovaMart uses Next.js Server Components, Server Actions and API routes to connect its interface to Supabase and payment services. Server-side validation and database functions enforce business rules, including authoritative pricing, stock reservations, order ownership and administrator permissions.
+
+```text
+novamart/
+├── src/
+│   ├── app/          # Storefront, account, admin pages and APIs
+│   ├── components/   # Feature-based UI and reusable components
+│   ├── lib/          # Business logic, validation and service clients
+│   └── proxy.ts      # Request and session handling
+├── supabase/
+│   ├── migrations/  # Database schema, functions and access policies
+│   └── seeds/       # Sample catalogue data
+├── scripts/         # Database setup, diagnostics and deployment checks
+├── config/          # Safe environment configuration template
+├── tests/           # Regression, SQL and concurrency checks
+├── public/          # Static assets
+└── README.md
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Install dependencies
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Requires Node.js 24 (recommended), npm, Git and a Supabase project for testing. Commands below use Windows PowerShell.
 
-## Learn More
+```powershell
+git clone https://github.com/julietmbah/novamart.git
+cd novamart
+git switch dev
+npm ci
+```
 
-To learn more about Next.js, take a look at the following resources:
+Use `dev` for development, `staging` for protected online testing and `main` for the public release.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 2. Configure the environment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create an ignored `.env.local` in the project root:
 
-## Deploy on Vercel
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+NOVAMART_ENABLE_ORDER_PREPARATION=false
+NOVAMART_ENABLE_TEST_PAYMENTS=false
+NOVAMART_ENABLE_TEST_INVENTORY=false
+NOVAMART_ENABLE_TEST_WEBHOOKS=false
+NOVAMART_ENABLE_TEST_RECEIPT_EMAILS=false
+NOVAMART_ALLOW_LEGACY_TEST_WEBHOOK_SIGNATURE=false
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Use the API URL and publishable key from your own Supabase project. The [configuration template](config/demo.env.example) lists the remaining settings. Keep all privileged credentials server-side and out of Git. Enable transactional features only in a separately configured, controlled test environment.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 3. Prepare the database
+
+For a **new, empty test project only**, the database generator combines the ordered migrations, sample products, variants and delivery rates into one SQL file.
+
+```powershell
+node scripts/prepare-demo-database.mjs --plan
+$sql = Join-Path $env:TEMP ("novamart-bootstrap-" + [guid]::NewGuid().ToString("N") + ".sql")
+node scripts/prepare-demo-database.mjs --output $sql
+notepad $sql
+```
+
+Run the generated SQL once in the correct Supabase SQL Editor, then run the [readiness report](tests/deployment-demo-readiness.inspect.sql) before creating accounts. The generator itself does not connect to a database.
+
+For an existing project, back up data and apply only unapplied [migrations](supabase/migrations/) in timestamp order. Do not rerun the bootstrap, duplicate seeds or push unmanaged migration history.
+
+### 4. Configure authentication and administrator access
+
+In Supabase Auth, enable email/password sign-in, email confirmation and authenticator-app (TOTP) MFA. Set the local Site URL to `http://localhost:3001`, configure your verified SMTP sender, and use these email template destinations:
+
+- Confirmation: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+- Recovery: `{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&type=recovery`
+
+A trusted database operator must provision a separate, confirmed staff account in `novamart_admin.members` using the verified Auth user UUID, appropriate role and active status. Customers cannot assign themselves administrator permissions. The administrator must complete authenticator enrollment on first sign-in. Existing development databases must receive the [MFA migration](supabase/migrations/20261225000100_admin_mfa.sql) before using the updated administrator login.
+
+### 5. Start the application
+
+```powershell
+npm run dev
+```
+
+| Page | Local URL |
+| --- | --- |
+| Storefront | [localhost:3001](http://localhost:3001) |
+| Product catalogue | [localhost:3001/products](http://localhost:3001/products) |
+| Customer account | [localhost:3001/account](http://localhost:3001/account) |
+| Administrator portal | [localhost:3001/admin/login](http://localhost:3001/admin/login) |
+
+## Testing and verification
+
+```powershell
+npx next typegen
+node tests/run-regression.mjs
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+Run the local optimized application with `npm run start` after a successful build and stop any existing server on port 3001 first.
+
+The [test suite](tests/) covers authentication, role restrictions, catalogue management, stock reservations, payment handling and order fulfilment. Database verifiers and concurrency tests must be run separately against an appropriate test database. Run the full regression suite before merging release changes. Automated tests do not replace hosted verification.
+
+## Security
+
+- Separate customer and administrator authentication, with mandatory administrator TOTP MFA and audited staff sessions.
+- Database row-level security (RLS), restricted RPC functions and server-side authorization.
+- Order ownership checks, exact payment amounts, signed webhook verification and duplicate-processing protection.
+- Reservation-aware inventory, immutable SKUs and controlled order status transitions.
+- Private image storage policies and server-only payment credentials.
+
+Never commit passwords, keys, customer data or filled environment files. Successful tests are not a complete security audit.
+
+## Deployment
+
+NovaMart uses Vercel and an isolated hosted Supabase project. Keep private local development accounts, orders and credentials isolated. Staging and the initial browse-only production release share the hosted test database; changes and test accounts can affect both.
+
+1. Complete branch integration and final regression checks.
+2. Copy [config/demo.env.example](config/demo.env.example) to a private file outside the repository. Fill the two distinct project references, the hosted-test API URL and its publishable key; leave transactional flags disabled and privileged keys blank.
+3. For local isolated verification, keep the template's localhost URLs and run:
+
+   ```powershell
+   $demoEnv = Join-Path $env:LOCALAPPDATA "NovaMart\demo.env"
+   node --env-file="$demoEnv" scripts/check-deployment.mjs --local --probe
+   node scripts/start-isolated-local.mjs "$demoEnv"
+   ```
+
+4. After local acceptance, configure a protected Vercel Preview with exact HTTPS authentication and callback URLs, Preview environment settings, system environment variables and the `npm run build` command.
+5. Verify hosted authentication, controlled MFA recovery, permissions, email delivery, rate limits and responsive functionality. Review privacy, image rights and the applicable hosting plan before going public.
+
+The build guard permits a GitHub `main` production deployment only with explicit `NOVAMART_PUBLIC_RELEASE_APPROVED=true`, the exact production HTTPS domain, and every transactional flag disabled. Production and Preview must omit privileged credentials. Use `scripts/prepare-production-env.mjs` to create the private production configuration from the verified staging file. Keep Preview protected; expose only the production domain after verifying the hosted build. Keep the service non-commercial on the Vercel Hobby plan. Hosted order preparation and payments require a separate reviewed release. Do not bypass preview protection to accept webhooks.
+
+## Project roadmap
+
+- [x] Storefront, customer accounts, shopping and test checkout
+- [x] Administrator catalogue, pricing, stock and publication
+- [x] Order management, delivery tracking and security hardening
+- [x] Isolated local environment and administrator MFA
+- [x] Protected staging deployment
+- [ ] Final hosted security verification
+- [ ] Approved public release
+- [ ] Future enhancements: promotions, refunds, advanced inventory and live commercial operations
+
+---
+
+**NovaMart — Shop Smarter. Live Better.**

@@ -1,0 +1,14 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { updateSession } from "@/lib/supabase/proxy";
+
+export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/webhooks/paystack") return NextResponse.next();
+  return updateSession(request);
+}
+
+export const config = {
+  matcher: [
+    "/api/admin/media/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff|woff2)$).*)",
+  ],
+};
