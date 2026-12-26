@@ -1,4 +1,4 @@
-// Phase 9.4 — offline environment checks and an optional read-only demo probe.
+// Hosted release gate — offline environment checks and optional read-only probe.
 // Never display values of environment settings, HTTP bodies, or provider errors.
 import { pathToFileURL } from 'node:url';
 
@@ -41,8 +41,14 @@ function legacyRole(key, ref) {
 export function validateDemoConfiguration(env, target) {
   const errors = [];
   const add = (name, explanation) => errors.push(name + ': ' + explanation);
-  if (!['local', 'preview'].includes(target)) return ['Invalid configuration target.'];
+  if (!['local', 'preview', 'production'].includes(target)) return ['Invalid configuration target.'];
   const enabled = name => env[name] === 'true';
+  if (target === 'production' && !enabled('NOVAMART_PUBLIC_RELEASE_APPROVED')) {
+    add('NOVAMART_PUBLIC_RELEASE_APPROVED', 'explicit approval is required for the non-transactional public release.');
+  }
+  if (target === 'preview' && enabled('NOVAMART_PUBLIC_RELEASE_APPROVED')) {
+    add('NOVAMART_PUBLIC_RELEASE_APPROVED', 'must not be enabled in Preview.');
+  }
   if (env.NOVAMART_DEPLOYMENT_PROFILE !== 'demo') add('NOVAMART_DEPLOYMENT_PROFILE', 'must be demo.');
   const devRef = env.NOVAMART_DEVELOPMENT_SUPABASE_PROJECT_REF;
   const demoRef = env.NOVAMART_DEMO_SUPABASE_PROJECT_REF;
@@ -67,7 +73,13 @@ export function validateDemoConfiguration(env, target) {
   const site = cleanUrl(env.NOVAMART_DEMO_SITE_URL);
   const loopback = site && site.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(site.hostname) && ['3001', '3002'].includes(site.port);
   const siteValid = site && site.pathname === '/' && (target === 'local' ? loopback : publicHttps(site));
-  if (!siteValid) add('NOVAMART_DEMO_SITE_URL', target === 'local' ? 'use localhost or 127.0.0.1 with port 3001 or 3002.' : 'use the intended HTTPS preview origin, without paths or credentials.');
+  if (!siteValid) add('NOVAMART_DEMO_SITE_URL', target === 'local' ? 'use localhost or 127.0.0.1 with port 3001 or 3002.' : 'use the intended HTTPS deployment origin, without paths or credentials.');
+  if (target === 'production' && env.VERCEL === '1') {
+    const configuredDomain = env.VERCEL_PROJECT_PRODUCTION_URL;
+    if (!configuredDomain || !siteValid || site.origin !== 'https://' + configuredDomain) {
+      add('NOVAMART_DEMO_SITE_URL', 'must match the Vercel project production domain.');
+    }
+  }
   const callback = cleanUrl(env.NOVAMART_PAYMENT_CALLBACK_URL);
   if (!siteValid || !callback || callback.origin !== site.origin || callback.pathname !== '/checkout/payment') {
     add('NOVAMART_PAYMENT_CALLBACK_URL', 'must be the demo site origin followed by /checkout/payment.');
@@ -99,18 +111,24 @@ export function validateDemoConfiguration(env, target) {
     if (!env.NOVAMART_RECEIPT_EMAIL_FROM?.trim() || /[\r\n]/.test(env.NOVAMART_RECEIPT_EMAIL_FROM) || !/^re_[A-Za-z0-9_-]{10,}$/.test(env.RESEND_API_KEY ?? '')) add('Receipt email settings', 'set a verified sender and private Resend key.');
   }
 
-  // Phase 9.4 permits only a non-transactional, access-protected preview.
-  // A later release phase will review and enable the hosted checkout separately.
-  if (target === 'preview') {
-    for (const name of FLAGS) if (enabled(name)) add(name, 'must be false for the Phase 9.4 hosted preview.');
-    for (const name of SECRETS) if (env[name]) add(name, 'leave unset for the Phase 9.4 hosted preview.');
+  // Both hosted environments remain non-transactional. No payment,
+  // inventory or receipt worker credentials may be supplied.
+  if (target === 'preview' || target === 'production') {
+    for (const name of FLAGS) if (enabled(name)) add(name, 'must be false for the hosted browse-only release.');
+    for (const name of SECRETS) if (env[name]) add(name, 'leave unset for the hosted browse-only release.');
   }
   return errors;
 }
 export function automaticTarget(env) {
   // Vercel system variables must be available; see README.
   if (env.VERCEL === '1' || env.VERCEL_ENV || env.VERCEL_TARGET_ENV) {
-    return env.VERCEL_ENV === 'preview' && (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV === 'preview') ? 'preview' : 'blocked';
+    if (env.VERCEL_ENV === 'preview' && (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV === 'preview')) return 'preview';
+    if (env.VERCEL === '1' && env.VERCEL_ENV === 'production' &&
+        (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV === 'production') &&
+        env.VERCEL_GIT_COMMIT_REF === 'main' &&
+        env.VERCEL_GIT_PROVIDER === 'github' &&
+        env.NOVAMART_PUBLIC_RELEASE_APPROVED === 'true') return 'production';
+    return 'blocked';
   }
   return null; // Ordinary local builds remain unchanged.
 }
@@ -134,10 +152,10 @@ async function main() {
   const args = process.argv.slice(2);
   const mode = args[0];
   const probe = args.length === 2 && args[1] === '--probe';
-  if (!['--auto','--local','--preview'].includes(mode) || (args.length !== 1 && !(mode === '--local' && probe))) throw new Error('Usage: node scripts/check-deployment.mjs --auto|--local [--probe]|--preview');
+  if (!['--auto','--local','--preview','--production'].includes(mode) || (args.length !== 1 && !(mode === '--local' && probe))) throw new Error('Usage: node scripts/check-deployment.mjs --auto|--local [--probe]|--preview|--production');
   const target = mode === '--auto' ? automaticTarget(process.env) : mode.slice(2);
   if (target === null) { console.log('NovaMart: local build; hosted deployment gate not applicable.'); return; }
-  if (target === 'blocked') throw new Error('Phase 9.4 does not permit a public or unclassified Vercel deployment. Use a protected Preview only; continue with Phase 9.6 for release.');
+  if (target === 'blocked') throw new Error('Hosted deployment blocked. Production requires the approved GitHub main branch and browse-only configuration; unclassified deployments are not allowed.');
   const errors = validateDemoConfiguration(process.env, target);
   if (errors.length) { errors.forEach(e => console.error('- ' + e)); throw new Error('Deployment configuration check failed. No credentials were printed.'); }
   console.log('PASS: isolated demo configuration, callback, and test-only settings (' + target + ').');
