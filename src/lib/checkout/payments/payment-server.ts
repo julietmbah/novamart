@@ -7,6 +7,7 @@ export const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,hea
 export const fail=(message:string,status=400)=>reply({message},status);
 export function validRequest(request:Request){return request.headers.get('origin')===new URL(request.url).origin&&request.headers.get('sec-fetch-site')!=='cross-site'&&Boolean(request.headers.get('content-type')?.startsWith('application/json'));}
 export function paymentConfig(){
+  if((process.env.VERCEL==='1'||process.env.NOVAMART_PUBLIC_RELEASE_APPROVED==='true')&&process.env.NOVAMART_HOSTED_TEST_CHECKOUT!=='true')return null;
   const secret=process.env.PAYSTACK_SECRET_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL,serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY,callback=process.env.NOVAMART_PAYMENT_CALLBACK_URL;
   if(process.env.NOVAMART_ENABLE_TEST_PAYMENTS!=='true'||!secret?.startsWith('sk_test_')||!url||!serviceKey||!callback)return null;
   try{const c=new URL(callback);if(c.username||c.password||c.search||c.hash||c.pathname!=='/checkout/payment'||!(c.protocol==='https:'||(c.protocol==='http:'&&['localhost','127.0.0.1'].includes(c.hostname))))return null;}catch{return null;}

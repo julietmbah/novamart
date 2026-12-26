@@ -43,8 +43,22 @@ export function validateDemoConfiguration(env, target) {
   const add = (name, explanation) => errors.push(name + ': ' + explanation);
   if (!['local', 'preview', 'production'].includes(target)) return ['Invalid configuration target.'];
   const enabled = name => env[name] === 'true';
+  const hosted = target === 'preview' || target === 'production';
+  const hostedCheckout = enabled('NOVAMART_HOSTED_TEST_CHECKOUT');
+  const emailOtp = enabled('NOVAMART_ENABLE_ADMIN_EMAIL_OTP');
+  for (const name of ['NOVAMART_HOSTED_TEST_CHECKOUT','NOVAMART_ENABLE_ADMIN_EMAIL_OTP']) {
+    if (env[name] !== undefined && !['true','false'].includes(env[name])) add(name,'set explicitly to true or false.');
+  }
+  if (hosted && target === 'preview' && env.VERCEL === '1' && (hostedCheckout || emailOtp) &&
+      env.VERCEL_GIT_COMMIT_REF !== 'staging') add('VERCEL_GIT_COMMIT_REF','hosted test credentials are restricted to staging Preview.');
+  if (emailOtp) {
+    if (!env.BREVO_API_KEY || !/^xkeysib-[A-Za-z0-9_-]{15,}$/.test(env.BREVO_API_KEY)) add('BREVO_API_KEY','use a private Brevo transactional email API key.');
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env.NOVAMART_ADMIN_EMAIL_FROM ?? '')) add('NOVAMART_ADMIN_EMAIL_FROM','use your verified sender address.');
+  } else {
+    for (const name of ['BREVO_API_KEY','NOVAMART_ADMIN_EMAIL_FROM']) if (env[name]) add(name,'leave unset until administrator email verification is configured.');
+  }
   if (target === 'production' && !enabled('NOVAMART_PUBLIC_RELEASE_APPROVED')) {
-    add('NOVAMART_PUBLIC_RELEASE_APPROVED', 'explicit approval is required for the non-transactional public release.');
+    add('NOVAMART_PUBLIC_RELEASE_APPROVED', 'explicit approval is required for the test-only public release.');
   }
   if (target === 'preview' && enabled('NOVAMART_PUBLIC_RELEASE_APPROVED')) {
     add('NOVAMART_PUBLIC_RELEASE_APPROVED', 'must not be enabled in Preview.');
@@ -63,8 +77,8 @@ export function validateDemoConfiguration(env, target) {
   if (!/^sb_publishable_[A-Za-z0-9_-]{15,}$/.test(key)) add('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'use a publishable key from the new demo project, never a secret.');
   for (const [name, value] of Object.entries(env)) {
     if (name.startsWith('NEXT_PUBLIC_') && value &&
-      (/SECRET|SERVICE_ROLE|PASSWORD|PRIVATE_KEY|TOKEN|WEBHOOK_SIGNING|RESEND_API_KEY/.test(name) ||
-       /^(sb_secret_|sk_(?:live|test)_|whsec_|re_)/.test(value) ||
+      (/SECRET|SERVICE_ROLE|PASSWORD|PRIVATE_KEY|TOKEN|WEBHOOK_SIGNING|RESEND_API_KEY|BREVO_API_KEY/.test(name) ||
+       /^(sb_secret_|sk_(?:live|test)_|whsec_|re_|xkeysib-)/.test(value) ||
        (name !== 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' && /^eyJ[A-Za-z0-9_-]+\./.test(value)))) {
       // Name only; never echo a value.
       add('Public environment variable', 'remove a potential credential from ' + name + '.');
@@ -95,7 +109,7 @@ export function validateDemoConfiguration(env, target) {
     add('Checkout flags', 'enable order preparation, test payments and test inventory together or leave all disabled.');
   }
   const service = env.SUPABASE_SERVICE_ROLE_KEY ?? '';
-  if ((order || payment || service) && !(/^sb_secret_[A-Za-z0-9_-]{15,}$/.test(service) || legacyRole(service, demoRef))) {
+  if ((order || payment || emailOtp || service) && !(/^sb_secret_[A-Za-z0-9_-]{15,}$/.test(service) || legacyRole(service, demoRef))) {
     add('SUPABASE_SERVICE_ROLE_KEY', 'use the new demo project secret key (or its valid legacy service-role key), server-side only.');
   }
   const secret = env.PAYSTACK_SECRET_KEY ?? '';
@@ -111,11 +125,20 @@ export function validateDemoConfiguration(env, target) {
     if (!env.NOVAMART_RECEIPT_EMAIL_FROM?.trim() || /[\r\n]/.test(env.NOVAMART_RECEIPT_EMAIL_FROM) || !/^re_[A-Za-z0-9_-]{10,}$/.test(env.RESEND_API_KEY ?? '')) add('Receipt email settings', 'set a verified sender and private Resend key.');
   }
 
-  // Both hosted environments remain non-transactional. No payment,
-  // inventory or receipt worker credentials may be supplied.
-  if (target === 'preview' || target === 'production') {
-    for (const name of FLAGS) if (enabled(name)) add(name, 'must be false for the hosted browse-only release.');
-    for (const name of SECRETS) if (env[name]) add(name, 'leave unset for the hosted browse-only release.');
+  // Hosted checkout is an explicit test-only opt-in. Dedicated test secrets are
+  // server-only. Preview webhooks remain disabled: no protection bypass.
+  if (hosted) {
+    if (hostedCheckout) {
+      for (const name of FLAGS.slice(0,3)) if (!enabled(name)) add(name,'must be true together for approved hosted test checkout.');
+    } else {
+      for (const name of FLAGS.slice(0,5)) if (enabled(name)) add(name,'must be false without hosted test checkout approval.');
+    }
+    if (webhook && target === 'preview') add('NOVAMART_ENABLE_TEST_WEBHOOKS','must be false for protected Preview.');
+    if (receipt) add('NOVAMART_ENABLE_TEST_RECEIPT_EMAILS','must be false for hosted test checkout.');
+    if (!hostedCheckout && !emailOtp && service) add('SUPABASE_SERVICE_ROLE_KEY','leave unset without an approved server-side feature.');
+    if (!hostedCheckout && secret) add('PAYSTACK_SECRET_KEY','leave unset without hosted test checkout approval.');
+    if ((!hostedCheckout || !webhook || target==='preview') && signing) add('PAYSTACK_WEBHOOK_SIGNING_SECRET','leave unset until a production test webhook is approved.');
+    for (const name of SECRETS.slice(3)) if (env[name]) add(name,'leave unset for the hosted test release.');
   }
   return errors;
 }
@@ -155,7 +178,7 @@ async function main() {
   if (!['--auto','--local','--preview','--production'].includes(mode) || (args.length !== 1 && !(mode === '--local' && probe))) throw new Error('Usage: node scripts/check-deployment.mjs --auto|--local [--probe]|--preview|--production');
   const target = mode === '--auto' ? automaticTarget(process.env) : mode.slice(2);
   if (target === null) { console.log('NovaMart: local build; hosted deployment gate not applicable.'); return; }
-  if (target === 'blocked') throw new Error('Hosted deployment blocked. Production requires the approved GitHub main branch and browse-only configuration; unclassified deployments are not allowed.');
+  if (target === 'blocked') throw new Error('Hosted deployment blocked. Production requires the approved GitHub main branch and test-only configuration; unclassified deployments are not allowed.');
   const errors = validateDemoConfiguration(process.env, target);
   if (errors.length) { errors.forEach(e => console.error('- ' + e)); throw new Error('Deployment configuration check failed. No credentials were printed.'); }
   console.log('PASS: isolated demo configuration, callback, and test-only settings (' + target + ').');

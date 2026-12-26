@@ -6,7 +6,7 @@ NovaMart is a responsive, full-stack, single-vendor e-commerce application. It b
 
 Built with Next.js, TypeScript and Supabase, NovaMart is designed around maintainable code, reliable inventory management and a consistent shopping experience.
 
-> **Project status:** Core shopping and administration workflows are implemented. Staging is deployed. The public release is browse-only; orders, payments and commercial deliveries are not enabled.
+> **Project status:** Core shopping and administration workflows are implemented. Staging is deployed. The public release supports an opt-in test checkout; no real payments or commercial deliveries are enabled. Hosted features require the reviewed configuration and verification described below.
 
 ## Features
 
@@ -107,7 +107,7 @@ In Supabase Auth, enable email/password sign-in, email confirmation and authenti
 - Confirmation: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
 - Recovery: `{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&type=recovery`
 
-A trusted database operator must provision a separate, confirmed staff account in `novamart_admin.members` using the verified Auth user UUID, appropriate role and active status. Customers cannot assign themselves administrator permissions. The administrator must complete authenticator enrollment on first sign-in. Existing development databases must receive the [MFA migration](supabase/migrations/20261225000100_admin_mfa.sql) before using the updated administrator login.
+A trusted database operator must provision a separate, confirmed staff account in `novamart_admin.members` using the verified Auth user UUID, appropriate role and active status. Customers cannot assign themselves administrator permissions. Email-code verification can be activated for staff sign-in in the test environment; until activated, the authenticator-app policy remains in place. With the email-only policy, sign in using a password and a one-time email code valid for 10 minutes. Existing development databases must receive the [MFA migration](supabase/migrations/20261225000100_admin_mfa.sql) before using the updated administrator login.
 
 ### 5. Start the application
 
@@ -138,7 +138,7 @@ The [test suite](tests/) covers authentication, role restrictions, catalogue man
 
 ## Security
 
-- Separate customer and administrator authentication, with mandatory administrator TOTP MFA and audited staff sessions.
+- Separate customer and administrator authentication, with database-enforced administrator verification (authenticator or password + email code in the test environment) and audited staff sessions.
 - Database row-level security (RLS), restricted RPC functions and server-side authorization.
 - Order ownership checks, exact payment amounts, signed webhook verification and duplicate-processing protection.
 - Reservation-aware inventory, immutable SKUs and controlled order status transitions.
@@ -148,7 +148,7 @@ Never commit passwords, keys, customer data or filled environment files. Success
 
 ## Deployment
 
-NovaMart uses Vercel and an isolated hosted Supabase project. Keep private local development accounts, orders and credentials isolated. Staging and the initial browse-only production release share the hosted test database; changes and test accounts can affect both.
+NovaMart uses Vercel and an isolated hosted Supabase project. Keep private local development accounts, orders and credentials isolated. Staging and production share the hosted test database; test accounts, stock and orders can affect both.
 
 1. Complete branch integration and final regression checks.
 2. Copy [config/demo.env.example](config/demo.env.example) to a private file outside the repository. Fill the two distinct project references, the hosted-test API URL and its publishable key; leave transactional flags disabled and privileged keys blank.
@@ -163,7 +163,7 @@ NovaMart uses Vercel and an isolated hosted Supabase project. Keep private local
 4. After local acceptance, configure a protected Vercel Preview with exact HTTPS authentication and callback URLs, Preview environment settings, system environment variables and the `npm run build` command.
 5. Verify hosted authentication, controlled MFA recovery, permissions, email delivery, rate limits and responsive functionality. Review privacy, image rights and the applicable hosting plan before going public.
 
-The build guard permits a GitHub `main` production deployment only with explicit `NOVAMART_PUBLIC_RELEASE_APPROVED=true`, the exact production HTTPS domain, and every transactional flag disabled. Production and Preview must omit privileged credentials. Use `scripts/prepare-production-env.mjs` to create the private production configuration from the verified staging file. Keep Preview protected; expose only the production domain after verifying the hosted build. Keep the service non-commercial on the Vercel Hobby plan. Hosted order preparation and payments require a separate reviewed release. Do not bypass preview protection to accept webhooks.
+The build guard permits GitHub `main` production deployment only with explicit `NOVAMART_PUBLIC_RELEASE_APPROVED=true` and the exact HTTPS production domain. Hosted test checkout requires `NOVAMART_HOSTED_TEST_CHECKOUT=true`, all three test checkout flags, the isolated project server key and a Paystack test secret. Privileged keys must never be public. Administrator email verification requires the database migration, Brevo credentials and separate trusted activation after both deployments are ready. Keep Preview protected and its webhooks disabled. Keep the service non-commercial on the Vercel Hobby plan. See the Phase 10 configuration template and the Phase 10.1 installation guide. Email-only verification is weaker than authenticator-based MFA; retain stronger verification before real commercial use.
 
 ## Project roadmap
 
@@ -173,7 +173,8 @@ The build guard permits a GitHub `main` production deployment only with explicit
 - [x] Isolated local environment and administrator MFA
 - [x] Protected staging deployment
 - [ ] Final hosted security verification
-- [ ] Approved public release
+- [x] Initial public release
+- [ ] Hosted test checkout and administrator email verification activation
 - [ ] Future enhancements: promotions, refunds, advanced inventory and live commercial operations
 
 ---

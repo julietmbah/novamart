@@ -25,9 +25,17 @@ export function isolatedEnvironment(values, inherited = {}) {
     'RESEND_API_KEY','NOVAMART_TEST_RECEIPT_EMAIL_ALLOWLIST','NOVAMART_RECEIPT_EMAIL_FROM']) {
     if (values[name]) throw new Error('Keep privileged credentials blank for this test.');
   }
+  if (values.NOVAMART_HOSTED_TEST_CHECKOUT === 'true' || values.NOVAMART_ENABLE_ADMIN_EMAIL_OTP === 'true' ||
+      values.BREVO_API_KEY || values.NOVAMART_ADMIN_EMAIL_FROM) {
+    throw new Error('Use a separately configured development database for Phase 10 testing. The isolated browse-only launcher remains non-transactional.');
+  }
   const env = {...inherited};
   for (const key of Object.keys(env)) if (key.startsWith('NEXT_PUBLIC_') || key.startsWith('NOVAMART_') || key.startsWith('VERCEL')) delete env[key];
   for (const key of supported) env[key] = values[key]; // Empty strings block .env.local fallback.
+  env.NOVAMART_HOSTED_TEST_CHECKOUT = 'false';
+  env.NOVAMART_ENABLE_ADMIN_EMAIL_OTP = 'false';
+  env.BREVO_API_KEY = '';
+  env.NOVAMART_ADMIN_EMAIL_FROM = '';
   env.NOVAMART_ISOLATED_LOCAL = '1';
   env.NODE_ENV = 'development';
   return env;
