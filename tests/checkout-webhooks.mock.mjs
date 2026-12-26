@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
-const src=readFileSync(new URL('../src/lib/checkout/webhook.ts',import.meta.url),'utf8');
+const src=readFileSync(new URL('../src/lib/checkout/payments/webhook.ts',import.meta.url),'utf8');
 const {outputText}=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
 const {validWebhookSignature,webhookEvent,readWebhookBody,MAX_WEBHOOK_BYTES}=await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const reference='NMTEST-'+'a'.repeat(32),secret='sk_test_fake',signing='whsec_fake',now=1760000000;

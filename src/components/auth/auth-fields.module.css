@@ -1,0 +1,53 @@
+/* The application-wide, unlayered :focus-visible rule wins over Tailwind
+   outline utilities. Give auth controls one rounded, inset focus indicator. */
+.formContent :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+/* Passwords are composite controls: the wrapper owns the border and focus,
+   while the text field and visibility button stay inside it. */
+.passwordField {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.passwordField:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.passwordField .passwordControl,
+.passwordField .passwordControl:focus,
+.passwordField .passwordControl:focus-visible {
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
+}
+
+/* Edge can otherwise show its own reveal control next to the NovaMart button.
+   Keep normal password manager/autofill support. */
+.passwordControl::-ms-reveal {
+  display: none;
+}
+
+.passwordField .visibilityButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -4px;
+}
+
+/* Preserve the focus indicator in operating-system high contrast modes. */
+@media (forced-colors: active) {
+  .formContent :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):focus-visible,
+  .passwordField:focus-within,
+  .passwordField .visibilityButton:focus-visible {
+    outline-color: Highlight;
+  }
+}

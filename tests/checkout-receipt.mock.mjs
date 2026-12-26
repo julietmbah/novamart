@@ -1,7 +1,8 @@
+import { readBoundedText, RequestBodyLimitError } from '../src/lib/security/request-body.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {parseReceipt,parseReceiptResponse,receiptHtml,loadTestReceipt} from '../src/lib/checkout/receipt.ts';
+import {parseReceipt,parseReceiptResponse,receiptHtml,loadTestReceipt} from '../src/lib/checkout/orders/receipt.ts';
 const owner='d8f549ff-c2a9-4643-a6a8-ec1835e392b5';
 const key='81dac269-cc36-4988-b9c9-c82b85dfe05e';
 const ref='NMTEST-'+'a'.repeat(32),orderNumber='NM-'+'B'.repeat(32);
@@ -38,7 +39,7 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Contro
 const fail=(message,status=400)=>reply({message},status);
 const z={object:()=>({safeParse:data=>({success:true,data})}),uuid:()=>({nullable:()=>({})}),string:()=>({regex:()=>({})})};
 const service={rpc:async(name,args)=>{calls.push({name,args});return {data:dbResult,error:dbError};}};
-const POST=new Function('z','currentUser','fail','paymentConfig','reply','validRequest','referencePattern','parseReceiptResponse',route+'\nreturn POST;')(z,async()=>user,fail,()=>config?{service}:null,reply,()=>allowed,/^NMTEST-[a-f0-9]{32}$/,parseReceiptResponse);
+const POST=new Function('readBoundedText','RequestBodyLimitError','z','currentUser','fail','paymentConfig','reply','validRequest','referencePattern','parseReceiptResponse',route+'\nreturn POST;')(readBoundedText,RequestBodyLimitError,z,async()=>user,fail,()=>config?{service}:null,reply,()=>allowed,/^NMTEST-[a-f0-9]{32}$/,parseReceiptResponse);
 const originalFlag=process.env.NOVAMART_ENABLE_TEST_INVENTORY;
 try{
   process.env.NOVAMART_ENABLE_TEST_INVENTORY='true';

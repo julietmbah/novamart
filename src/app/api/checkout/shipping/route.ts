@@ -1,6 +1,6 @@
 import { connection, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canonicalDeliveryState, eligibleShipping, validShippingMethod } from "@/lib/checkout/delivery";
+import { canonicalDeliveryState, eligibleShipping, validShippingMethod } from "@/lib/checkout/shipping/delivery";
 const headers={"Cache-Control":"private, no-store, max-age=0"};
 export async function GET(request:Request) {
   await connection();

@@ -1,9 +1,10 @@
+import { readBoundedText, RequestBodyLimitError } from '../src/lib/security/request-body.ts';
 // Node 24. No database, browser, package dependencies or real payments.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 const source=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-const code=stripTypeScriptTypes(source('../src/lib/checkout/order-history.ts'),{mode:'transform'});
+const code=stripTypeScriptTypes(source('../src/lib/checkout/orders/order-history.ts'),{mode:'transform'});
 const {reorderRequests,applyReorderQuotes,sameReorderPlan,statusLabels,orderStatuses,orderPageSize,orderNumberPattern}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const a={id:'a',productId:'a',variantId:null,name:'Lamp',quantity:2,options:{},unitPriceKobo:100,lineTotalKobo:200};
 const b={...a,id:'b',productId:'b',variantId:'blue'};
@@ -40,7 +41,9 @@ const rpc=async(name,args)=>{calls.push({name,args});return {data:dbResult,error
 const createClient=async()=>({auth:{getUser:async()=>({data:{user:identity},error:null})},rpc});
 const schemaToken={strict:()=>schemaToken,max:()=>schemaToken,min:()=>schemaToken,int:()=>schemaToken,regex:()=>schemaToken};
 const z={object:()=>schemaToken,literal:()=>schemaToken,string:()=>schemaToken,number:()=>schemaToken,enum:()=>schemaToken,discriminatedUnion:()=>({safeParse:data=>({success:data&&['list','detail'].includes(data.action)&&!('userId' in data),data})})};
-const POST=new Function('NextResponse','z','createClient','orderNumberPattern','orderStatuses','orderPageSize',route+'\nreturn POST;')({json:(body,opts)=>Response.json(body,opts)},z,createClient,orderNumberPattern,orderStatuses,orderPageSize);
+let staff=false;
+const getCustomerUser=async db=>staff?{data:{user:null},error:null}:db.auth.getUser();
+const POST=new Function('readBoundedText','RequestBodyLimitError','NextResponse','z','createClient','getCustomerUser','orderNumberPattern','orderStatuses','orderPageSize',route+'\nreturn POST;')(readBoundedText,RequestBodyLimitError,{json:(body,opts)=>Response.json(body,opts)},z,createClient,getCustomerUser,orderNumberPattern,orderStatuses,orderPageSize);
 const request=(body,origin='http://localhost:3001')=>POST(new Request('http://localhost:3001/api/account/orders',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}));
 const list={action:'list',search:'Lamp',status:'all',page:1};
 let response=await request(list);
@@ -65,4 +68,5 @@ identity={id:user,email_confirmed_at:null};
 assert.equal((await request(list)).status,401);
 assert.equal((await request({...list,userId:'account-b'})).status,400);
 assert.equal(calls.length,before);
+identity={id:user,email_confirmed_at:'now'};staff=true;assert.equal((await request(list)).status,401);assert.equal(calls.length,before);
 console.log('PASS: route authentication, no-store response, same-origin, owner input rejection (mock schema), RPC contract and errors.');

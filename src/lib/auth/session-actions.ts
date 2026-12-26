@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect, RedirectType } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createRecoveryClient } from "@/lib/supabase/server";
+import { customerSessionAllowed } from "./customer-identity";
 import { emailSchema, loginSchema, resetSchema, type AuthResult } from "./session-schema";
 
 const retry = "Something went wrong. Please try again later.";
@@ -17,6 +18,15 @@ export async function loginCustomer(input: unknown): Promise<AuthResult> {
       if (error?.code === "email_not_confirmed") return { ok: false, message: "Please confirm your email before signing in." };
       return { ok: false, message: "Unable to sign in. Check your email and password and try again." };
     }
+    try {
+      if (!await customerSessionAllowed(supabase)) {
+        await supabase.auth.signOut({ scope: "local" });
+        return { ok: false, message: "This account cannot sign in here. Staff should use the administrator portal." };
+      }
+    } catch {
+      await supabase.auth.signOut({ scope: "local" });
+      return { ok: false, message: retry };
+    }
     return { ok: true, message: "Signed in successfully." };
   } catch { return { ok: false, message: retry }; }
 }
@@ -25,7 +35,7 @@ export async function requestPasswordReset(input: unknown): Promise<AuthResult> 
   const parsed = emailSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Enter a valid email address." };
   try {
-    const supabase = await createClient();
+    const supabase = await createRecoveryClient();
     // The recovery template uses the configured Supabase Site URL.
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data);
     if (error) {
@@ -50,13 +60,15 @@ export async function resetCustomerPassword(
   }
 
   let signOutFailed = false;
+  let staff = false;
   try {
-    const supabase = await createClient();
+    const supabase = await createRecoveryClient();
     const { data, error: identityError } = await supabase.auth.getUser();
     if (identityError || !data.user?.email_confirmed_at) {
       return { ok: false, message: "Your session is unavailable. Request a new reset link." };
     }
 
+    staff = !await customerSessionAllowed(supabase);
     const { error } = await supabase.auth.updateUser({
       password: parsed.data.password,
     });
@@ -68,11 +80,16 @@ export async function resetCustomerPassword(
       return { ok: false, message: retry };
     }
 
+    // Password recovery revokes previously audited staff sessions as well.
+    if (staff) {
+      try { const {data: revoked,error: revokeError} = await supabase.rpc("admin_revoke_my_sessions"); signOutFailed = Boolean(revokeError || revoked !== true); }
+      catch { signOutFailed = true; }
+    }
     // Password update succeeded; a sign-out failure must not be
     // reported as a failed password update.
     try {
       const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
-      signOutFailed = Boolean(signOutError);
+      signOutFailed = signOutFailed || Boolean(signOutError);
     } catch {
       signOutFailed = true;
     }
@@ -82,7 +99,7 @@ export async function resetCustomerPassword(
 
   // Redirect outside try/catch: Next.js implements redirect by throwing.
   redirect(
-    signOutFailed ? "/login?passwordReset=signout-failed" : "/login?passwordReset=success",
+    (staff ? "/admin/login" : "/login") + (signOutFailed ? "?passwordReset=signout-failed" : "?passwordReset=success"),
     RedirectType.replace,
   );
 }

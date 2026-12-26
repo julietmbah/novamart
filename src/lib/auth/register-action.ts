@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { customerSessionAllowed } from "./customer-identity";
 import { fieldErrors, registerSchema, type RegisterResult } from "./register-schema";
 
 const confirmationMessage =
@@ -39,6 +40,15 @@ export async function registerCustomer(input: unknown): Promise<RegisterResult> 
     }
 
     if (data.session) {
+      try {
+        if (!await customerSessionAllowed(supabase)) {
+          await supabase.auth.signOut({scope:"local"});
+          return {status:"submitted",message:confirmationMessage};
+        }
+      } catch {
+        await supabase.auth.signOut({scope:"local"});
+        return {status:"error",message:"We could not complete your registration right now. Please try again later."};
+      }
       return { status: "active", message: "Your account is active. Email confirmation was not required by the current project settings." };
     }
     if (!data.user) {

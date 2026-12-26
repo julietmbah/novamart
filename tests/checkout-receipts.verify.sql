@@ -15,6 +15,7 @@ BEGIN
   END IF;
   SELECT e.* INTO j FROM public.checkout_test_receipt_emails e
   JOIN public.orders t ON t.id=e.order_id WHERE t.payment_status='paid'
+    AND NOT EXISTS(SELECT 1 FROM novamart_admin.members m WHERE m.user_id=t.user_id)
   ORDER BY e.created_at DESC LIMIT 1;
   IF NOT FOUND THEN RAISE EXCEPTION 'Complete a new successful test order after applying Phase 5.9, then rerun.'; END IF;
   SELECT * INTO o FROM public.orders WHERE id=j.order_id;

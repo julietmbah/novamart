@@ -1,8 +1,9 @@
+import { readBoundedText, RequestBodyLimitError } from '../src/lib/security/request-body.ts';
 // Isolated route test for Node 24. No Supabase or Paystack access.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {checkedPayment,referencePattern,expiredTestRestartAllowed} from '../src/lib/checkout/payment.ts';
+import {checkedPayment,referencePattern,expiredTestRestartAllowed} from '../src/lib/checkout/payments/payment.ts';
 
 const ref='NMTEST-'+'a'.repeat(32);
 const key='81dac269-cc36-4988-b9c9-c82b85dfe05e';
@@ -53,7 +54,7 @@ const service={from,rpc:async(name,args)=>{writes.push({name,args});return {data
 const paymentConfig=()=>({secret:fixture.secret,service});
 const provider=async()=>({status:true,data:{domain:'test',reference:ref,amount,currency:'NGN',status:fixture.providerStatus,id:42}});
 const currentUser=async()=>user;
-const POST=new Function('z','currentUser','fail','paymentConfig','provider','reply','validRequest','checkedPayment','referencePattern','expiredTestRestartAllowed',route+'\nreturn POST;')(z,currentUser,fail,paymentConfig,provider,reply,validRequest,checkedPayment,referencePattern,expiredTestRestartAllowed);
+const POST=new Function('readBoundedText','RequestBodyLimitError','z','currentUser','fail','paymentConfig','provider','reply','validRequest','checkedPayment','referencePattern','expiredTestRestartAllowed',route+'\nreturn POST;')(readBoundedText,RequestBodyLimitError,z,currentUser,fail,paymentConfig,provider,reply,validRequest,checkedPayment,referencePattern,expiredTestRestartAllowed);
 async function verify(recovery=true){
   const response=await POST(new Request('http://localhost:3001/api/checkout/payment/verify',{method:'POST',body:JSON.stringify({key,reference:ref,recovery})}));
   return {status:response.status,body:await response.json()};

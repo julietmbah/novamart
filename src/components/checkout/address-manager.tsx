@@ -2,8 +2,8 @@
 import { useEffect,useRef,useState,type FormEvent } from 'react';
 import { MapPin,Plus,Trash2,Pencil,CheckCircle } from 'lucide-react';
 import { useShoppingSnapshot } from '@/lib/cart/store';
-import { addressDetails,addressError,changeAddress,loadCustomer,type AddressAction,type CustomerDetails,type SavedAddress } from '@/lib/checkout/addresses';
-import { blankDelivery,NIGERIAN_STATES,type DeliveryDetails } from '@/lib/checkout/delivery';
+import { addressDetails,addressError,changeAddress,loadCustomer,type AddressAction,type CustomerDetails,type SavedAddress } from '@/lib/checkout/shipping/addresses';
+import { blankDelivery,NIGERIAN_STATES,type DeliveryDetails } from '@/lib/checkout/shipping/delivery';
 
 function AddressBook({userId}:{userId:string}){
   const [revision,setRevision]=useState(0);

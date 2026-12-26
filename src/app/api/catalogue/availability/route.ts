@@ -1,3 +1,4 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
@@ -9,10 +10,8 @@ const inputSchema = z.object({productIds:z.array(z.uuid()).min(1).max(STOCK_BATC
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    const raw=await request.text();
-    if(raw.length>4096) return NextResponse.json({message:'Request too large.'},{status:413,headers});
-    body=JSON.parse(raw);
-  } catch { return NextResponse.json({message:'Invalid request.'},{status:400,headers}); }
+    body=JSON.parse(await readBoundedText(request,4096));
+  } catch(error) { return NextResponse.json({message:error instanceof RequestBodyLimitError?'Request too large.':'Invalid request.'},{status:error instanceof RequestBodyLimitError?413:400,headers}); }
   const parsed=inputSchema.safeParse(body);
   if(!parsed.success) return NextResponse.json({message:'Invalid product selection.'},{status:400,headers});
   try {

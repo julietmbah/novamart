@@ -1,11 +1,13 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { cartItemSchema,cartSchema } from '@/lib/cart/types';
-import { deliveryError,validShippingMethod,eligibleShipping } from '@/lib/checkout/delivery';
-import { isOrderReceipt } from '@/lib/checkout/order';
+import { deliveryError,validShippingMethod,eligibleShipping } from '@/lib/checkout/shipping/delivery';
+import { isOrderReceipt } from '@/lib/checkout/orders/order';
 const headers={'Cache-Control':'private, no-store, max-age=0',Vary:'Cookie'};
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers});
 const fail=(message:string,code:string,status:number)=>reply({message,code},status);
@@ -15,12 +17,12 @@ const schema=z.object({userId:z.uuid().nullable(),key:z.uuid().refine(v=>v[14]==
 export async function POST(request:Request){
   if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('sec-fetch-site')==='cross-site'||!request.headers.get('content-type')?.startsWith('application/json'))return fail('Please refresh the page and try again.','ORIGIN',403);
   if(process.env.NOVAMART_ENABLE_ORDER_PREPARATION!=='true')return fail('Ordering is not available yet.','DISABLED',503);
-  let input:unknown;try{const raw=await request.text();if(raw.length>24000)return fail('Your cart is too large.','INVALID',413);input=JSON.parse(raw);}catch{return fail('Check your order details and try again.','INVALID',400);}
+  let input:unknown;try{input=JSON.parse(await readBoundedText(request,24000));}catch(error){return error instanceof RequestBodyLimitError?fail('Your cart is too large.','INVALID',413):fail('Check your order details and try again.','INVALID',400);}
   const parsed=schema.safeParse(input);if(!parsed.success)return fail('Check your order details and try again.','INVALID',400);
   const data=parsed.data;const message=deliveryError(data.details);if(message)return fail(message,'INVALID',400);
   if(!cartSchema.safeParse(data.lines).success||!validShippingMethod(data.shipping)||!eligibleShipping([data.shipping],data.details.state).length)return fail('Check your cart and delivery option.','INVALID',400);
   try{
-    const db=await createClient();const {data:auth,error}=await db.auth.getUser();
+    const db=await createClient();const {data:auth,error}=await getCustomerUser(db);
     if(error&&error.name!=='AuthSessionMissingError')return fail('We couldn’t confirm your sign-in. Please try again.','SESSION',503);
     if(auth.user&&!auth.user.email_confirmed_at)return fail('Please verify your email before continuing.','SESSION',401);
     const userId=auth.user?.id??null;if(userId!==data.userId)return fail('Your sign-in has changed. Please refresh the page.','SESSION',409);

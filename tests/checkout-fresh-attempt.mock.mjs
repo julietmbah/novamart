@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {orderAttemptKey,storedOrderAttempt,rotateRejectedOrderAttempt,resetMatchingOrderAttempt} from '../src/lib/checkout/order.ts';
+import {orderAttemptKey,storedOrderAttempt,rotateRejectedOrderAttempt,resetMatchingOrderAttempt} from '../src/lib/checkout/orders/order.ts';
 
 const old='81dac269-cc36-4988-b9c9-c82b85dfe05e';
 const fresh='162ae6be-a608-48ee-9c2d-33d86a04162b';
@@ -41,7 +41,7 @@ const begin=code.indexOf('  function clearCheckoutView(){');
 const end=code.indexOf('  async function startPayment(){',begin);
 assert.ok(begin>=0&&end>begin);
 const functions=stripTypeScriptTypes(code.slice(begin,end),{mode:'transform'});
-const setters=['setPreparedOrder','setKeyUsed','setPaymentStarted','setRejectedCheckout','setExpiredCheckout','setRestartAllowed','setVerificationMessage','setError','setSelectedId','setRates','setRatesRevision','go'];
+const setters=['setPreparedOrder','setKeyUsed','setPaymentStarted','setCheckReference','setRejectedCheckout','setExpiredCheckout','setRestartAllowed','setVerificationMessage','setError','setSelectedId','setRates','setRatesRevision','go'];
 let state={},nav=[],guest={current:'guest-cart'};
 storage=makeStorage();
 orderAttemptKey(account,storage,()=>old);
@@ -53,6 +53,7 @@ assert.equal(state.setPreparedOrder,null);
 assert.equal(state.setExpiredCheckout,null);
 assert.equal(state.setRejectedCheckout,null);
 assert.equal(state.setPaymentStarted,false);
+assert.equal(state.setCheckReference,null);
 assert.equal(state.setKeyUsed,false);
 assert.equal(state.setRestartAllowed,false);
 assert.equal(state.go,0);

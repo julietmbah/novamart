@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 function compiled(path){return ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;}
 const url=code=>`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
-const deliveryUrl=url(compiled('../src/lib/checkout/delivery.ts'));
+const deliveryUrl=url(compiled('../src/lib/checkout/shipping/delivery.ts'));
 const {blankDelivery}=await import(deliveryUrl);
-const {initialDetails,addressDetails,addressError}=await import(url(compiled('../src/lib/checkout/addresses.ts').replace("'./delivery'",JSON.stringify(deliveryUrl))));
+const {initialDetails,addressDetails,addressError}=await import(url(compiled('../src/lib/checkout/shipping/addresses.ts').replace("'./delivery'",JSON.stringify(deliveryUrl))));
 const address={id:'address1',label:'Home',recipient_name:'Customer A',phone:'08012345678',address_line1:'1 Test Street',address_line2:null,city:'Ikeja',state:'Lagos',postal_code:null,is_default:true};
 const a={userId:'a',email:'a@example.com',name:'Profile A',phone:'08012345678',addresses:[address]};
 const b={userId:'b',email:'b@example.com',name:'Profile B',phone:'08099999999',addresses:[]};

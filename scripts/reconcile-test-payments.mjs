@@ -1,6 +1,6 @@
 // Run only on trusted development machines: node --env-file=.env.local scripts/reconcile-test-payments.mjs
 import {createClient} from '@supabase/supabase-js';
-import {checkedPayment,referencePattern} from '../src/lib/checkout/payment.ts';
+import {checkedPayment,referencePattern} from '../src/lib/checkout/payments/payment.ts';
 const {PAYSTACK_SECRET_KEY:secret,NEXT_PUBLIC_SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:key,NOVAMART_ENABLE_TEST_PAYMENTS:enabled}=process.env;
 if(enabled!=='true'||!secret?.startsWith('sk_test_')||!url||!key){console.error('Test payment configuration is missing.');process.exit(1);}
 const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});

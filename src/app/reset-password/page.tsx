@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import AuthLayout from "@/components/auth/auth-layout";
 import ResetPasswordForm from "@/components/auth/reset-password-form";
-import { createClient } from "@/lib/supabase/server";
+import { createRecoveryClient as createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Reset password", robots: { index: false, follow: false } };
 async function ResetContent() {

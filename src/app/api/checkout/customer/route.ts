@@ -1,13 +1,15 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import { connection, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { addressError } from '@/lib/checkout/addresses';
+import { addressError } from '@/lib/checkout/shipping/addresses';
 const headers={'Cache-Control':'private, no-store, max-age=0',Vary:'Cookie'};
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers});
 const details=z.object({email:z.string().max(254),name:z.string().max(120),phone:z.string().max(32),address1:z.string().max(250),address2:z.string().max(250),city:z.string().max(100),state:z.string().max(100),postal:z.string().max(20)});
 const fields={label:z.string().max(50),details};
 const schema=z.object({userId:z.uuid(),action:z.discriminatedUnion('kind',[z.object({kind:z.literal('add'),...fields}),z.object({kind:z.literal('edit'),id:z.uuid(),...fields}),z.object({kind:z.literal('delete'),id:z.uuid()}),z.object({kind:z.literal('default'),id:z.uuid()})])});
-async function identity(){const db=await createClient();const {data,error}=await db.auth.getUser();return {db,user:!error&&data.user?.email_confirmed_at?data.user:null};}
+async function identity(){const db=await createClient();const {data,error}=await getCustomerUser(db);return {db,user:!error&&data.user?.email_confirmed_at?data.user:null};}
 export async function GET(request:Request){
   await connection();
   try{const {db,user}=await identity();if(!user||user.id!==new URL(request.url).searchParams.get('userId'))return reply({message:'Please sign in again.'},401);
@@ -18,7 +20,7 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
   if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('sec-fetch-site')==='cross-site'||!request.headers.get('content-type')?.startsWith('application/json'))return reply({message:'Please refresh the page and try again.'},403);
-  let input:unknown;try{const raw=await request.text();if(raw.length>8000)return reply({message:'Check your address details.'},400);input=JSON.parse(raw);}catch{return reply({message:'Check your address details.'},400);}
+  let input:unknown;try{input=JSON.parse(await readBoundedText(request,8000));}catch(error){return reply({message:'Check your address details.'},error instanceof RequestBodyLimitError?413:400);}
   const parsed=schema.safeParse(input);if(!parsed.success)return reply({message:'Check your address details.'},400);
   try{const {db,user}=await identity();if(!user||user.id!==parsed.data.userId)return reply({message:'Please sign in again.'},401);
     const action=parsed.data.action;let payload:Record<string,unknown>={...action};

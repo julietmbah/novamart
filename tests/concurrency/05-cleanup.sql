@@ -6,7 +6,7 @@ DO $test$
 DECLARE pid uuid; cat uuid; sid uuid; ids uuid[];
 BEGIN
   SELECT id INTO cat FROM public.categories WHERE slug='nm-concurrency-582-f6a7e2' AND name='Concurrency Test 582';
-  SELECT id INTO pid FROM public.products WHERE slug='nm-concurrency-lamp-582-f6a7e2' AND sku='NM-CONCURRENCY-582-F6A7E2' AND category_id=cat;
+  SELECT id INTO pid FROM public.products WHERE slug='nm-concurrency-lamp-582-f6a7e2' AND sku LIKE 'NM-CONCURRENCY-582-%' AND name='Concurrency Test Lamp 582' AND description='Temporary isolated concurrency test fixture' AND category_id=cat;
   SELECT id INTO sid FROM public.shipping_methods WHERE code='nm-concurrency-582-f6a7e2' AND name='Temporary concurrency delivery';
   IF cat IS NULL OR pid IS NULL OR sid IS NULL THEN RAISE EXCEPTION 'Cleanup refused: fixture missing or changed'; END IF;
   SELECT array_agg(id) INTO ids FROM public.orders WHERE checkout_key IN ('fa582001-0000-4000-8000-000000000001','fa582001-0000-4000-8000-000000000002') AND user_id IS NULL AND contact_email='nm-concurrency-582@example.com' AND shipping_method_id=sid AND status='pending_payment' AND payment_status='unpaid' AND inventory_finalized_at IS NULL;
