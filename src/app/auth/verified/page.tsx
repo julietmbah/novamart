@@ -1,3 +1,4 @@
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -17,7 +18,7 @@ async function ConfirmationStatus() {
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await getCustomerUser(supabase);
 
   if (error || !data.user?.email_confirmed_at) {
     return (

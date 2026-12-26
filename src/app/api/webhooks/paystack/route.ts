@@ -1,6 +1,6 @@
-import { paymentConfig,provider,reply } from '@/lib/checkout/payment-server';
-import { checkedPayment } from '@/lib/checkout/payment';
-import { readWebhookBody,validWebhookSignature,webhookEvent } from '@/lib/checkout/webhook';
+import { paymentConfig,provider,reply } from '@/lib/checkout/payments/payment-server';
+import { checkedPayment } from '@/lib/checkout/payments/payment';
+import { readWebhookBody,validWebhookSignature,webhookEvent } from '@/lib/checkout/payments/webhook';
 export async function POST(request:Request){
   const config=paymentConfig();if(!config||process.env.NOVAMART_ENABLE_TEST_WEBHOOKS!=='true')return reply({ok:false},503);
   try{

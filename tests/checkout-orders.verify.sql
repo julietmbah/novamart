@@ -7,8 +7,8 @@ DECLARE a uuid;b uuid;k uuid:=gen_random_uuid();ak uuid:=gen_random_uuid();pid u
 BEGIN
   IF has_function_privilege('anon','public.create_checkout_order(uuid,uuid,text,jsonb,jsonb,jsonb)','EXECUTE') OR has_function_privilege('authenticated','public.create_checkout_order(uuid,uuid,text,jsonb,jsonb,jsonb)','EXECUTE') OR NOT has_function_privilege('service_role','public.create_checkout_order(uuid,uuid,text,jsonb,jsonb,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'FAIL: order function permissions'; END IF;
   IF NOT (SELECT pc.relrowsecurity FROM pg_catalog.pg_class AS pc WHERE pc.oid='public.orders'::regclass) OR has_table_privilege('anon','public.orders','SELECT') OR has_table_privilege('authenticated','public.orders','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'FAIL: order table permissions'; END IF;
-  SELECT id INTO a FROM auth.users WHERE email_confirmed_at IS NOT NULL ORDER BY id LIMIT 1;
-  SELECT id INTO b FROM auth.users WHERE email_confirmed_at IS NOT NULL AND id<>a ORDER BY id LIMIT 1;
+  SELECT id INTO a FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) ORDER BY id LIMIT 1;
+  SELECT id INTO b FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) AND id<>a ORDER BY id LIMIT 1;
   IF a IS NULL OR b IS NULL THEN RAISE EXCEPTION 'Two verified test accounts required.'; END IF;
   SELECT p.id,p.price,p.stock_quantity INTO pid,price,stock FROM public.products p WHERE p.status='active' AND NOT p.has_variants AND p.stock_quantity>=1 ORDER BY id LIMIT 1;
   IF pid IS NULL THEN SELECT p.id,v.id,v.price,v.stock_quantity INTO pid,vid,price,stock FROM public.products p JOIN public.product_variants v ON v.product_id=p.id WHERE p.status='active' AND p.has_variants AND v.is_active AND v.stock_quantity>=1 LIMIT 1; END IF;

@@ -118,7 +118,7 @@ const inlineMarker = 'NovaMart — shared presentation helpers';
 
 // Restore the accessible, screen-reader-only search label using the existing
 // global utility; it was displaying visibly in the order-history screenshot.
-change('src/components/account/customer-orders.tsx', text => text.replace(
+change('src/components/account/orders/customer-orders.tsx', text => text.replace(
   'htmlFor="nmo-search" className="sr-only"',
   'htmlFor="nmo-search" className="nm-sr-only"'
 ));

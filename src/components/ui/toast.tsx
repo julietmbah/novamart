@@ -32,7 +32,7 @@ export function notify(kind: Notice["kind"], message: string, viewCart = false) 
 }
 export default function ToastViewport() {
   const list = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  return <div className="nm-toast-viewport" aria-label="Notifications">
+  return <div className="nm-toast-viewport" role="region" aria-label="Notifications">
     {list.map(notice => <div key={notice.id} className={`nm-toast nm-toast-${notice.kind}`} onMouseEnter={() => pause(notice.id)} onMouseLeave={() => resume(notice.id)} onFocusCapture={() => pause(notice.id)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) resume(notice.id); }}>
       <div className="nm-toast-icon" aria-hidden="true">{notice.kind === "success" ? <CheckCircle2 size={22}/> : <AlertCircle size={22}/>}</div>
       <div className="nm-toast-copy"><div role={notice.kind === "error" ? "alert" : "status"}><strong>{notice.kind === "success" ? "Shopping updated" : "Something went wrong"}</strong><p>{notice.message}</p></div>{notice.viewCart && <Link href="/cart" onClick={() => dismiss(notice.id)}>View cart</Link>}</div>

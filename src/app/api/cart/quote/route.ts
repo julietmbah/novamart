@@ -1,3 +1,4 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cartSchema, type CartQuote } from "@/lib/cart/types";
@@ -9,8 +10,8 @@ type ImageRow = { product_id: string; image_url: string };
 
 export async function POST(request: Request) {
   let body: unknown;
-  try { const raw = await request.text(); if (raw.length > 16000) return NextResponse.json({ message: "Cart request too large." }, { status: 413, headers }); body = JSON.parse(raw); }
-  catch { return NextResponse.json({ message: "Invalid cart request." }, { status: 400, headers }); }
+  try { body = JSON.parse(await readBoundedText(request,16000)); }
+  catch(error) { return NextResponse.json({ message: error instanceof RequestBodyLimitError?"Cart request too large.":"Invalid cart request." }, { status: error instanceof RequestBodyLimitError?413:400, headers }); }
   const parsed = cartSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ message: "Invalid cart items." }, { status: 400, headers });
   const items = parsed.data;

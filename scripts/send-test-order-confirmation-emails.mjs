@@ -2,7 +2,7 @@
 // node --env-file=.env.local --experimental-transform-types scripts/send-test-order-confirmation-emails.mjs
 // No automatic live delivery. Only exact, allowlisted test checkout addresses.
 import { pathToFileURL } from 'node:url';
-import { parseReceipt,receiptMoney,receiptDate } from '../src/lib/checkout/receipt.ts';
+import { parseReceipt,receiptMoney,receiptDate } from '../src/lib/checkout/orders/receipt.ts';
 
 export function emailConfig(env){
   if(env.NOVAMART_ENABLE_TEST_RECEIPT_EMAILS!=='true'||env.NOVAMART_ENABLE_TEST_PAYMENTS!=='true'||env.NOVAMART_ENABLE_TEST_INVENTORY!=='true'||!env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_'))return null;

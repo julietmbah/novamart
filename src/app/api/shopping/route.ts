@@ -1,3 +1,5 @@
+import { readBoundedText, RequestBodyLimitError } from "@/lib/security/request-body";
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +9,7 @@ const empty = {items:[],wishlist:[],revision:0};
 const respond = (body:unknown,status=200) => NextResponse.json(body,{status,headers});
 async function identity() {
   const db=await createClient();
-  const {data,error}=await db.auth.getUser();
+  const {data,error}=await getCustomerUser(db);
   if(error && error.name!=="AuthSessionMissingError" && error.status!==401 && error.status!==403) throw new Error("Identity unavailable");
   return {db,userId:!error&&data.user?.email_confirmed_at?data.user.id:null};
 }
@@ -26,7 +28,7 @@ export async function POST(request:Request) {
   const origin=request.headers.get("origin");
   if(origin!==new URL(request.url).origin || request.headers.get("sec-fetch-site")==="cross-site" || !request.headers.get("content-type")?.startsWith("application/json")) return respond({message:"Invalid request origin."},403);
   let input:unknown;
-  try {const raw=await request.text();if(raw.length>20000)return respond({message:"Request too large."},413);input=JSON.parse(raw);} catch {return respond({message:"Invalid shopping request."},400);}
+  try {input=JSON.parse(await readBoundedText(request,20000));} catch(error) {return respond({message:error instanceof RequestBodyLimitError?"Your shopping request is too large.":"Invalid shopping request."},error instanceof RequestBodyLimitError?413:400);}
   const parsed=z.object({userId:z.uuid(),action:shoppingActionSchema}).safeParse(input);
   if(!parsed.success)return respond({message:"Invalid shopping action."},400);
   try {

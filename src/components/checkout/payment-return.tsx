@@ -3,10 +3,10 @@ import { useEffect,useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CreditCard,CheckCircle,AlertCircle,Download,Printer,ShoppingBag,Truck } from 'lucide-react';
-import { paymentRequest,paymentStorageKey,referencePattern,guestPaymentCartKey,finalizedTestOrder } from '@/lib/checkout/payment';
+import { paymentRequest,paymentStorageKey,referencePattern,guestPaymentCartKey,finalizedTestOrder } from '@/lib/checkout/payments/payment';
 import { clearPaidGuestCart,refreshShopping,useShoppingSnapshot } from '@/lib/cart/store';
-import { resetMatchingOrderAttempt } from '@/lib/checkout/order';
-import { downloadReceipt,loadTestReceipt,receiptDate,receiptHtml,receiptMoney,type TestReceipt } from '@/lib/checkout/receipt';
+import { resetMatchingOrderAttempt } from '@/lib/checkout/orders/order';
+import { downloadReceipt,loadTestReceipt,receiptDate,receiptHtml,receiptMoney,type TestReceipt } from '@/lib/checkout/orders/receipt';
 
 
 type State='checking'|'success'|'failed'|'pending'|'unknown';

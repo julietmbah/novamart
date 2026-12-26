@@ -2,10 +2,11 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-export default function CatalogueImage({src, alt, sizes = "(max-width: 600px) 90vw, 240px", eager = false}: {src?: string | null; alt: string; sizes?: string; eager?: boolean}) {
+import { isCatalogueImageSource, productImagePrefix } from "@/lib/catalogue/image-source";
+import styles from "./catalogue-image.module.css";
+export default function CatalogueImage({src, alt, sizes = "(max-width: 600px) 90vw, 240px", eager = false, staffPreview = false}: {src?: string | null; alt: string; sizes?: string; eager?: boolean; staffPreview?: boolean}) {
   const [failed, setFailed] = useState<string | null>(null);
-  let allowed = false;
-  try { const url = new URL(src ?? ""); allowed = url.protocol === "https:" && url.hostname === "cdn.dummyjson.com" && url.pathname.startsWith("/product-images/"); } catch { /* Missing image */ }
-  if (!src || !allowed || failed === src) return <div className="nmc-image-fallback" role="img" aria-label={`${alt} — image unavailable`}><ImageOff size={29} aria-hidden="true"/><span>Image unavailable</span></div>;
-  return <Image src={src} alt={alt} fill unoptimized sizes={sizes} loading={eager ? "eager" : "lazy"} onError={() => setFailed(src)} className="nmc-photo" />;
+  if (!isCatalogueImageSource(src) || failed === src) return <div className="nmc-image-fallback" role={alt ? "img" : undefined} aria-label={alt ? `${alt} — image unavailable` : undefined} aria-hidden={alt ? undefined : true}><ImageOff size={29} aria-hidden="true"/><span>Image unavailable</span></div>;
+  const imageSrc = staffPreview && src.startsWith(productImagePrefix) ? "/api/admin/media/" + src.slice(productImagePrefix.length) : src;
+  return <Image src={imageSrc} alt={alt} fill unoptimized sizes={sizes} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} onError={() => setFailed(src)} className={src.startsWith(productImagePrefix)?`nmc-photo ${styles.managedPhoto}`:"nmc-photo"} />;
 }

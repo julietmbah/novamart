@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createRecoveryClient as createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token_hash");

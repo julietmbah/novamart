@@ -1,0 +1,15 @@
+/* Demo CDN photos include their own canvas padding, while uploaded photos
+   often fill the whole image. Normalize only managed listing thumbnails. */
+:global(.nmc-card-media) .managedPhoto {
+  transform: scale(.76);
+}
+:global(.nmc-card:hover) :global(.nmc-card-media) .managedPhoto {
+  transform: scale(.79);
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.nmc-card-media) .managedPhoto,
+  :global(.nmc-card:hover) :global(.nmc-card-media) .managedPhoto {
+    transform: scale(.76);
+    transition: none;
+  }
+}

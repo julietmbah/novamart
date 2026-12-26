@@ -20,7 +20,7 @@ DECLARE
   txh text:='86'||lpad((random()*1e15)::bigint::text,16,'0');
 BEGIN
   IF has_function_privilege('anon','public.begin_checkout_test_payment(uuid,uuid,text)','EXECUTE') OR has_function_privilege('authenticated','public.record_verified_test_payment(uuid,uuid,text,bigint,text)','EXECUTE') OR has_function_privilege('authenticated','public.expire_checkout_test_reservations()','EXECUTE') OR NOT has_function_privilege('service_role','public.begin_checkout_test_payment(uuid,uuid,text)','EXECUTE') OR NOT has_function_privilege('service_role','public.record_verified_test_payment(uuid,uuid,text,bigint,text)','EXECUTE') OR NOT has_function_privilege('anon','public.checkout_available_stock(uuid[])','EXECUTE') THEN RAISE EXCEPTION 'FAIL: permissions'; END IF;
-  SELECT id INTO user_a FROM auth.users WHERE email_confirmed_at IS NOT NULL ORDER BY id LIMIT 1;
+  SELECT id INTO user_a FROM auth.users u WHERE email_confirmed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM novamart_admin.members m WHERE m.user_id=u.id) ORDER BY id LIMIT 1;
   IF user_a IS NULL THEN RAISE EXCEPTION 'One verified test account is required.'; END IF;
   INSERT INTO public.categories(name,slug) VALUES('Inventory Test','inventory-test-'||suffix) RETURNING id INTO cat;
   INSERT INTO public.products(category_id,name,slug,sku,description,price,stock_quantity,status) VALUES(cat,'Test base','base-'||suffix,'B-'||suffix,'Temporary fixture',100000,5,'active') RETURNING id INTO pid;

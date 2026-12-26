@@ -12,7 +12,7 @@ BEGIN
     RAISE EXCEPTION 'Existing test fixture: run 05-cleanup.sql before repeating';
   END IF;
   INSERT INTO public.categories(name,slug) VALUES('Concurrency Test 582','nm-concurrency-582-f6a7e2') RETURNING id INTO cat;
-  INSERT INTO public.products(category_id,name,slug,sku,description,price,stock_quantity,status) VALUES(cat,'Concurrency Test Lamp 582','nm-concurrency-lamp-582-f6a7e2','NM-CONCURRENCY-582-F6A7E2','Temporary isolated concurrency test fixture',100000,4,'active') RETURNING id INTO pid;
+  INSERT INTO public.products(category_id,name,slug,sku,description,price,stock_quantity,status) VALUES(cat,'Concurrency Test Lamp 582','nm-concurrency-lamp-582-f6a7e2','NM-CONCURRENCY-582-'||upper(replace(gen_random_uuid()::text,'-','')),'Temporary isolated concurrency test fixture',100000,4,'active') RETURNING id INTO pid;
   INSERT INTO public.shipping_methods(code,name,fee_kobo,destination_state,min_delivery_days,max_delivery_days,is_active) VALUES('nm-concurrency-582-f6a7e2','Temporary concurrency delivery',10000,'Lagos',1,2,true) RETURNING * INTO s;
   shipping:=jsonb_build_object('id',s.id,'code',s.code,'name',s.name,'description',s.description,'fee_kobo',s.fee_kobo,'currency',s.currency,'destination_state',s.destination_state,'min_delivery_days',s.min_delivery_days,'max_delivery_days',s.max_delivery_days);
   a:=public.create_checkout_order(NULL,'fa582001-0000-4000-8000-000000000001',repeat('a',64),details,shipping,jsonb_build_array(jsonb_build_object('productId',pid,'variantId',NULL,'quantity',3,'expectedPrice',100000)));

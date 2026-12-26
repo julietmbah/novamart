@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkedPayment,expiredTestRestartAllowed,expiredPaymentCheck,paymentRequest,PaymentRequestError} from '../src/lib/checkout/payment.ts';
+import {checkedPayment,expiredTestRestartAllowed,expiredPaymentCheck,paymentRequest,PaymentRequestError} from '../src/lib/checkout/payments/payment.ts';
 
 const reference='NMTEST-'+'a'.repeat(32);
 const now=Date.parse('2026-12-16T20:00:00Z');

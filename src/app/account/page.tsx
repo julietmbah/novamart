@@ -1,3 +1,4 @@
+import { getCustomerUser } from "@/lib/auth/customer-identity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,7 +8,7 @@ import {
   ArrowRight, ArrowUpRight, ChevronRight, CircleCheck, CreditCard, LayoutDashboard,
   LoaderCircle, Mail, MapPin, ShieldCheck, ShoppingBag, Package, KeyRound, UserRound,
 } from "lucide-react";
-import Navbar from "@/components/navbar";
+import Navbar from "@/components/shared/navbar";
 import AddressManager from "@/components/checkout/address-manager";
 import ProfileForm from "@/components/auth/profile-form";
 import SignOutButton from "@/components/auth/sign-out-button";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 async function AccountContent() {
   await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await getCustomerUser(supabase);
   if (error || !data.user?.email_confirmed_at) redirect("/login");
   const user = data.user;
   const { data: profile, error: profileError } = await supabase
@@ -111,5 +112,5 @@ function AccountLoading() {
 }
 
 export default function AccountPage() {
-  return <div id="top" className="nm-store nma-page"><Navbar /><main id="main-content" className="nma-main"><Suspense fallback={<AccountLoading />}><AccountContent /></Suspense></main></div>;
+  return <div id="top" className="nm-store nma-page"><Navbar /><main id="main-content" tabIndex={-1} className="nma-main"><Suspense fallback={<AccountLoading />}><AccountContent /></Suspense></main></div>;
 }

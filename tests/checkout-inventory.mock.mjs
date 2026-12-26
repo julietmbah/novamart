@@ -34,8 +34,8 @@ vm.runInNewContext(source,{exports:exportsObj,require:id=>id==='react'?{useSyncE
 const store=exportsObj;const wait=async()=>{for(let i=0;i<15;i++)await new Promise(r=>setImmediate(r));};
 
 const load=async path=>{const {outputText}=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);};
-const {finalizedTestOrder,guestPaymentCartKey}=await load('src/lib/checkout/payment.ts');
-const {orderAttemptKey,resetMatchingOrderAttempt}=await load('src/lib/checkout/order.ts');
+const {finalizedTestOrder,guestPaymentCartKey}=await load('src/lib/checkout/payments/payment.ts');
+const {orderAttemptKey,resetMatchingOrderAttempt}=await load('src/lib/checkout/orders/order.ts');
 const stop=store.startShoppingSync();await wait();
 try{
   assert.equal(finalizedTestOrder({state:'success',orderFinalized:true}),true);console.log('PASS confirmed order permits cart cleanup');
