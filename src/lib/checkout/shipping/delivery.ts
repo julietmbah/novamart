@@ -41,10 +41,38 @@ export async function loadDeliveryOptions(state:string,signal?:AbortSignal):Prom
   if(!data||typeof data!=="object"||!("methods" in data)||!Array.isArray(data.methods)||!data.methods.every(validShippingMethod))throw new Error("We couldn’t load delivery options. Please try again.");
   return eligibleShipping(data.methods,destination);
 }
+// Delivery is exclusively within Nigeria. Accept local and international paste/autofill,
+// but never truncate an invalid number or silently convert another country code.
+export const NIGERIAN_PHONE_PREFIX = "+234";
+export function nigerianNationalDigits(value:string):string|null {
+  const text=value.trim();
+  if(!text)return "";
+  if(text.length>32||!/^\+?[0-9\s()-]+$/.test(text))return null;
+  let digits=text.replace(/\D/g,"");
+  if(text.startsWith("+")){
+    if(!digits.startsWith("234"))return null;
+    digits=digits.slice(3);
+  }else if(digits.startsWith("00234")){
+    digits=digits.slice(5);
+  }else if(digits.length>=13&&digits.startsWith("234")){
+    digits=digits.slice(3);
+  }
+  // The domestic trunk zero is not part of an international Nigerian number.
+  if(digits.startsWith("0"))digits=digits.slice(1);
+  return digits.length<=10&&!digits.startsWith("0")?digits:null;
+}
+export function normalizeNigerianDeliveryPhone(value:string):string {
+  const digits=nigerianNationalDigits(value);
+  return digits?NIGERIAN_PHONE_PREFIX+digits:"";
+}
+export function validNigerianDeliveryPhone(value:string):boolean {
+  const digits=nigerianNationalDigits(value);
+  return digits!==null&&/^[1-9][0-9]{9}$/.test(digits);
+}
 export function deliveryError(details:DeliveryDetails):string|null {
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())||details.email.trim().length>254)return "Enter a valid email address.";
   if(!details.name.trim()||details.name.trim().length>120)return "Enter the full name of the person receiving the order.";
-  if(!/^\+?[\d\s()-]+$/.test(details.phone.trim())||details.phone.replace(/\D/g,"").length<10||details.phone.replace(/\D/g,"").length>15||details.phone.length>32)return "Please enter a phone number with 10 to 15 digits, such as 08012345678.";
+  if(!validNigerianDeliveryPhone(details.phone))return "Enter a Nigerian phone number with 10 digits after +234, without the leading zero.";
   if(!details.address1.trim()||details.address1.trim().length>250||details.address2.length>250)return "Enter your house number and street name, and check your address details.";
   if(!details.city.trim()||details.city.trim().length>100)return "Enter your city or town.";
   if(!NIGERIAN_STATES.some(s=>s===details.state))return "Choose the state where your order should be delivered.";
